@@ -1,4 +1,7 @@
-header .gap-brand{display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
-header .gap-brand img{display:block;width:42px;height:42px;object-fit:contain}
-header .gap-brand b{display:inline-block;padding:7px 12px;border-radius:999px;background:#bd202b;color:#fff;font:800 15px/1.1 system-ui,sans-serif;letter-spacing:.035em}
-@media(max-width:600px){header .gap-brand img{width:34px;height:34px}header .gap-brand b{font-size:13px;padding:6px 9px}}
+.school-header{box-sizing:border-box;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:8px 24px;min-height:66px;padding:9px clamp(16px,2vw,36px);background:#ffd43c;border-bottom:1px solid #322a1c;color:#221e18;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.school-header .gap-brand{display:flex;align-items:center;gap:7px;flex:none;white-space:nowrap}
+.school-header .gap-brand img{display:block;width:46px;height:46px;object-fit:contain}
+.school-header .gap-brand b{font-size:clamp(24px,2.2vw,30px);line-height:1;font-weight:900;letter-spacing:-.055em;color:#221e18}
+.school-header .school-section{display:block;border-left:1px solid #806820;padding-left:20px;font-size:16px;font-weight:700;line-height:1.5;color:#221e18;white-space:nowrap}
+.school-header nav,.school-header .actions{margin-left:auto}
+@media(max-width:620px){.school-header{gap:8px 12px;min-height:56px;padding:8px 12px}.school-header .gap-brand img{width:34px;height:34px}.school-header .gap-brand b{font-size:22px}.school-header .school-section{font-size:13px;padding-left:12px}.school-header nav,.school-header .actions{max-width:100%;flex-wrap:wrap}}
