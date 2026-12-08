@@ -1,0 +1,98 @@
+const $=id=>document.getElementById(id);
+const dayMs=86400000;
+const dateKey=time=>new Date(time+9*3600000).toISOString().slice(0,10);
+export const weekStart=()=>Date.parse(dateKey(Date.now())+'T00:00:00+09:00')-6*dayMs;
+const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
+const charts=new Map();
+let revision=0,worker=null,aggregates=null;
+export function resetInsights(){
+ revision++;worker?.terminate();worker=null;aggregates=null;
+ for(const chart of charts.values())chart.destroy();
+ charts.clear();
+ for(const id of ['trend','distribution','mastery','tasks']){
+  $('values-'+id).replaceChildren();$('empty-'+id).textContent='';
+ }
+ $('explainCharts').disabled=true;$('explainText').textContent='';
+ $('explainStatus').textContent='학습 기록을 불러오는 중입니다.';
+ $('insight-mode').textContent=phone?'모바일 · 외부 API 연결 대기':'로컬 Qwen · 이 브라우저에서 생성합니다.';
+}
+export async function allRows(query){
+ const rows=[];
+ for(let start=0;;start+=500){
+  const {data,error}=await query().range(start,start+499);
+  if(error)throw error;
+  rows.push(...data);if(data.length<500)return rows;
+ }
+}
+function draw(id,type,labels,values,unit,empty){
+ const target=$('plot-'+id);
+ const list=$('values-'+id);
+ labels.forEach((label,i)=>{const li=document.createElement('li');li.textContent=label+' · '+(values[i]==null?'미측정':values[i]+unit);list.append(li)});
+ $('empty-'+id).textContent=empty||'';
+ if(!window.Chart){$('empty-'+id).textContent+=' 차트 연결을 사용할 수 없습니다. 수치 보기를 열어 주세요.';return}
+ const colors=['#c99c81','#eea646','#f6cf44','#339585'];
+ const radar=type==='radar', ring=type==='doughnut';
+ const options={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:ring,position:'bottom'},tooltip:{callbacks:{label:c=>String(labels[c.dataIndex])+': '+values[c.dataIndex]+unit}}}};
+ if(radar)options.scales={r:{min:0,max:100,ticks:{stepSize:25},pointLabels:{font:{size:10}}}};
+ else if(!ring)options.scales={y:{beginAtZero:true,...(type==='bar'?{max:100}:{}),ticks:{precision:0}}};
+ charts.set(id,new window.Chart(target,{type,data:{labels,datasets:[{data:values,label:unit,borderColor:ring?'#fff':'#a45b0b',backgroundColor:ring?colors:radar?'rgba(242,170,41,.22)':'#f6b83c',pointRadius:4,borderWidth:2,spanGaps:false}]},options}));
+}
+export function renderInsights(db,lessons,attempts,records,start=weekStart()){
+ resetInsights();
+ const days=Array.from({length:7},(_,i)=>dateKey(start+i*dayMs));
+ const counts=Array(7).fill(0),bins=[0,0,0,0],byTask=new Map();
+ for(const row of attempts){
+  const idx=days.indexOf(dateKey(Date.parse(row.created_at)));if(idx<0)continue;
+  counts[idx]++;const n=Number(row.score);bins[n===100?3:n>=80?2:n>=60?1:0]++;
+  const value=byTask.get(row.lesson)||{sum:0,n:0};value.sum+=n;value.n++;byTask.set(row.lesson,value);
+ }
+ const concepts=[...new Set([...lessons.map(l=>l.unit),...records.filter(r=>r.metric==='mastery').map(r=>r.item)])];
+ const scores=concepts.map(c=>{const group=records.filter(r=>r.metric==='mastery'&&r.item===c);return group.length?Math.round(group.reduce((s,r)=>s+Number(r.value),0)/group.length):null});
+ const tasks=[...byTask.entries()].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).slice(0,6);
+ const titles=tasks.map(([id])=>lessons.find(l=>l.id===id)?.title||id);
+ const means=tasks.map(([,v])=>Math.round(v.sum/v.n));
+ const empty=tasks.length?'':'최근 7일 제출 기록이 없습니다.';
+ draw('trend','line',days.map(d=>d.slice(5)),counts,'건',empty);
+ draw('distribution','doughnut',['60점 미만','60~79점','80~99점','100점'],bins,'건',empty);
+ draw('mastery','radar',concepts,scores,'%',scores.every(v=>v==null)?'아직 측정된 개념이 없습니다.':'');
+ draw('tasks','bar',titles,means,'점',empty);
+ aggregates={기간:days[0]+' ~ '+days[6],일별제출:counts,점수구간별건수:bins,개념별숙달도:Object.fromEntries(concepts.map((c,i)=>[c,scores[i]]).filter(([,v])=>v!=null)),문제별평균:Object.fromEntries(titles.map((t,i)=>[t,means[i]]))};
+ $('explainStatus').textContent=phone?'외부 API 연결 후 모바일 해설을 사용할 수 있습니다.':'해설을 생성할 수 있습니다.';$('explainCharts').disabled=phone;
+ $('explainCharts').onclick=()=>explain(db);
+}
+async function generateLocal(prompt,device,ticket){
+ return new Promise((resolve,reject)=>{
+  const w=new Worker(new URL('./ai-worker.js?v=dashboard3',import.meta.url),{type:'module'});worker=w;
+  const finish=(fn,value)=>{w.terminate();if(worker===w)worker=null;fn(value)};
+  w.onerror=()=>finish(reject,new Error('모델 실행에 실패했습니다.'));
+  w.onmessage=({data})=>{if(ticket!==revision)return;
+   if(data.error)return finish(reject,new Error('모델을 불러오거나 해설을 생성하지 못했습니다.'));
+   if(data.status)$('explainStatus').textContent='로컬 '+device+' · '+data.status+(data.percent==null?'':' '+data.percent+'%');
+   if(data.ready){$('explainStatus').textContent='로컬 '+device+' · 차트 해설 생성 중';w.postMessage({prompt,task:'dashboard'})}
+   if(typeof data.answer==='string')finish(resolve,data.answer);
+  };
+  w.postMessage({prepare:true,device});
+ });
+}
+async function explain(db){
+ const ticket=revision,button=$('explainCharts');button.disabled=true;$('explainText').textContent='';
+ const prompt='차트 집계값: '+JSON.stringify(aggregates)+'\n점수 구간 순서는 60점 미만, 60~79점, 80~99점, 100점이다. 관찰한 사실과 다음 학습 행동을 짧게 한국어로 설명하라. 제출 0건은 점수 0점이 아니다.';
+ try{
+  let answer;
+  if(phone){
+   $('explainStatus').textContent='외부 API · 해설 생성 중';
+   const {data,error}=await db.functions.invoke('dashboard-insight',{body:{summary:aggregates}});
+   if(error){let message;try{message=(await error.context.json()).error}catch{}throw Error(message||'외부 해설 API에 연결할 수 없습니다.')}
+   answer=data.answer;
+  }else{
+   $('explainStatus').textContent='로컬 모델 준비 중';
+   let gpu=false;try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}
+   if(ticket!==revision)return;
+   try{answer=await generateLocal(prompt,gpu?'GPU':'CPU',ticket)}catch(e){if(!gpu||ticket!==revision)throw e;answer=await generateLocal(prompt,'CPU',ticket)}
+  }
+  if(ticket!==revision)return;
+  if(!answer?.trim())throw Error('빈 응답입니다. 다시 생성하세요.');
+  $('explainText').textContent=answer;$('explainStatus').textContent=phone?'외부 API · 생성 완료':'로컬 Qwen · 생성 완료';
+ }catch(e){if(ticket===revision)$('explainStatus').textContent=e.message}
+ finally{if(ticket===revision)button.disabled=false}
+}

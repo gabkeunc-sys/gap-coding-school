@@ -1,3 +1,4 @@
+import {renderInsights,resetInsights} from './insights.js';
 import {cachedModelFiles} from './model-cache.js';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
@@ -80,7 +81,7 @@ async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requ
 function hint(){if(/IndentationError/.test(lastOutput))return '들여쓰기 오류가 난 줄과 바로 위 블록의 공백 수를 비교하세요.';if(/NameError/.test(lastOutput))return '오류에 표시된 이름과 변수를 처음 정의한 줄의 철자를 비교하세요.';return lesson.hint}
 function prepare(prompt,ticket){
  $('download').disabled=true;$('download').textContent='모델 준비 중';$('meter').hidden=false;$('meter').removeAttribute('value');$('fileState').textContent='';
- ai=new Worker('./ai-worker.js?v=model1',{type:'module'});const current=ai;
+ ai=new Worker('./ai-worker.js?v=dashboard3',{type:'module'});const current=ai;
  const fail=()=>{if(ticket!==epoch||current!==ai)return;ai.terminate();ai=null;ready=false;
  if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(prompt,ticket);return}
  $('mode').value='rule';changeMode();if(prompt)post(hint());showState('모델 로딩 실패 · 규칙 기반 도움 사용 중')};
@@ -113,11 +114,14 @@ $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('qu
 function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-2')};
+let learningVersion=0;
+function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
 async function showLearning(){
+ const version=++learningVersion;resetInsights();
  const list=$('records'), panel=$('dashboard');
- list.replaceChildren();if(!panel.open)panel.showModal();
+ list.replaceChildren();panel.hidden=false;document.body.classList.add('learning-view');window.scrollTo(0,0);
  function add(tag,value,parent=list){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
- function practiceButton(id,label){const b=add('button',label);b.onclick=()=>{if(busy)return;persist();select(id);panel.close()}}
+ function practiceButton(id,label){const b=add('button',label);b.onclick=()=>{if(busy)return;persist();select(id);closeLearning()}}
  if(!user){add('p','회원가입 후 내 점수와 진도를 확인할 수 있습니다.');practiceButton(lesson.id,'실습 계속하기');return}
  const loading=add('p','학습 기록을 불러오는 중…');
  try{
@@ -130,7 +134,7 @@ async function showLearning(){
  for(let start=500;attempts.length===start;start+=500){
  const page=await db.from('python_submissions').select('id,lesson,score,assisted,created_at').eq('member_id',user.id).order('created_at',{ascending:false}).order('id').range(start,start+499);
  if(page.error)throw page.error;attempts.push(...page.data)}
- loading.remove();
+ if(version!==learningVersion)return;loading.remove();renderInsights(db,lessons,attempts,state.data);
  const records=state.data,find=(metric,item)=>records.find(r=>r.metric===metric&&r.item===item)?.value;
  const name=id=>lessons.find(l=>l.id===id)?.title||id;
  const pct=Number(find('progress','python')??0);
@@ -143,7 +147,7 @@ async function showLearning(){
  add('h3','문제별 성적');const table=add('table',''),head=add('tr','',table);
  for(const t of ['문제','현재 점수','최고점','제출'])add('th',t,head);
  for(const l of lessons){const history=attempts.filter(x=>x.lesson===l.id);const row=add('tr','',table);
- const b=add('button',l.title,add('td','',row));b.onclick=()=>{if(busy)return;persist();select(l.id);panel.close()};
+ const b=add('button',l.title,add('td','',row));b.onclick=()=>{if(busy)return;persist();select(l.id);closeLearning()};
  add('td',find('score',l.id)??'미제출',row);add('td',history.length?Math.max(...history.map(x=>x.score)):'—',row);add('td',history.length+'회',row)}
  add('h3','개념별 숙달도');const mastery=records.filter(r=>r.metric==='mastery');
  if(!mastery.length)add('p','첫 제출 후 개념별 숙달도를 표시합니다.');for(const r of mastery)add('p',r.item+' · '+r.value+'%');
@@ -154,13 +158,13 @@ async function showLearning(){
  }catch(err){loading.textContent='학습 기록 조회 실패 · '+err.message}
 }
 $('home').onclick=showLearning;
-$('close').onclick=()=>$('dashboard').close();
+$('close').onclick=closeLearning;
 await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
  if(!user){location.replace('./?screen=login-2');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
- if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=model1')}else document.body.classList.remove('entry');
+ if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=dashboard3')}else document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}
 }catch{location.replace('./?screen=login-2')}
 
