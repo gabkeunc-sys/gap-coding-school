@@ -1,3 +1,4 @@
+import {db} from './access.js';
 import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=2';
 import {similarities} from './tutor-search.js';
 import {renderInsights,resetInsights} from './insights.js?v=4';
@@ -8,7 +9,7 @@ import {config} from './config.js';
 const $=id=>document.getElementById(id);
 const lessons=await fetch('./lessons.json').then(r=>r.json());
 const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
-let db,user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
+let user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
 let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
 let lastRun = null, activeHelp = null;
 const key=(part,id=lesson.id)=>'gap-school:'+owner+':'+id+':'+part;
@@ -228,7 +229,7 @@ for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{go(b.dat
 window.addEventListener('hashchange',applyRoute);
 $('homeDash').onclick=()=>go('dashboard');$('close').onclick=()=>go('practice');
 await select(localStorage.getItem('gap:last:guest'));changeMode();
-try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
+try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
  if(!user){location.replace('./?screen=login-5');}else{owner=user.id;const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;

@@ -37,13 +37,13 @@ function draw(id,type,labels,values,unit,empty){
  else if(!ring)options.scales={y:{beginAtZero:true,...(type==='bar'?{max:100}:{}),ticks:{precision:0}}};
  charts.set(id,new window.Chart(target,{type,data:{labels,datasets:[{data:values,label:unit,borderColor:ring?'#fff':'#a45b0b',backgroundColor:ring?colors:radar?'rgba(242,170,41,.22)':'#f6b83c',pointRadius:4,borderWidth:2,spanGaps:false}]},options}));
 }
-export function renderInsights(db,lessons,attempts,records,start=weekStart()){
+export function renderInsights(db,lessons,attempts,records,start=weekStart(),options={}){
  resetInsights();
- const days=Array.from({length:7},(_,i)=>dateKey(start+i*dayMs));
- const counts=Array(7).fill(0),bins=[0,0,0,0],byTask=new Map();
+ const days=Array.from({length:options.days||7},(_,i)=>dateKey(start+i*dayMs));
+ const counts=days.map(()=>0),sums=days.map(()=>0),bins=[0,0,0,0],byTask=new Map();
  for(const row of attempts){
   const idx=days.indexOf(dateKey(Date.parse(row.created_at)));if(idx<0)continue;
-  counts[idx]++;const n=Number(row.score);bins[n===100?3:n>=80?2:n>=60?1:0]++;
+  counts[idx]++;const n=Number(row.score);sums[idx]+=n;bins[n===100?3:n>=80?2:n>=60?1:0]++;
   const value=byTask.get(row.lesson)||{sum:0,n:0};value.sum+=n;value.n++;byTask.set(row.lesson,value);
  }
  const concepts=[...new Set([...lessons.map(l=>l.unit),...records.filter(r=>r.metric==='mastery').map(r=>r.item)])];
@@ -51,14 +51,15 @@ export function renderInsights(db,lessons,attempts,records,start=weekStart()){
  const tasks=[...byTask.entries()].sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0])).slice(0,6);
  const titles=tasks.map(([id])=>lessons.find(l=>l.id===id)?.title||id);
  const means=tasks.map(([,v])=>Math.round(v.sum/v.n));
- const empty=tasks.length?'':'최근 7일 제출 기록이 없습니다.';
- draw('trend','line',days.map(d=>d.slice(5)),counts,'건',empty);
+ const empty=tasks.length?'':'조회 기간에 제출 기록이 없습니다.';
+ draw('trend','line',days.map(d=>d.slice(5)),options.scoreTrend?counts.map((n,i)=>n?Math.round(sums[i]/n):null):counts,options.scoreTrend?'점':'건',empty);
  draw('distribution','doughnut',['60점 미만','60~79점','80~99점','100점'],bins,'건',empty);
  draw('mastery','radar',concepts,scores,'%',scores.every(v=>v==null)?'아직 측정된 개념이 없습니다.':'');
  draw('tasks','bar',titles,means,'점',empty);
- aggregates={기간:days[0]+' ~ '+days[6],일별제출:counts,점수구간별건수:bins,개념별숙달도:Object.fromEntries(concepts.map((c,i)=>[c,scores[i]]).filter(([,v])=>v!=null)),문제별평균:Object.fromEntries(titles.map((t,i)=>[t,means[i]]))};
- $('explainStatus').textContent=phone?'외부 API 연결 후 모바일 해설을 사용할 수 있습니다.':'해설을 생성할 수 있습니다.';$('explainCharts').disabled=phone;
- $('explainCharts').onclick=()=>explain(db);
+ aggregates={기간:days[0]+' ~ '+days.at(-1),일별제출:counts,점수구간별건수:bins,개념별숙달도:Object.fromEntries(concepts.map((c,i)=>[c,scores[i]]).filter(([,v])=>v!=null)),문제별평균:Object.fromEntries(titles.map((t,i)=>[t,means[i]]))};
+ $('explainStatus').textContent=phone?'외부 API 연결 후 모바일 해설을 사용할 수 있습니다.':'해설을 생성할 수 있습니다.';$('explainCharts').disabled=phone&&!options.scoreTrend;
+ $('explainCharts').onclick=()=>explain(db,options.scoreTrend);
+ if(phone&&options.scoreTrend)$('explainStatus').textContent='해설 생성 시 선택 회원의 익명 성적 집계를 외부 API에 전송합니다.';
 }
 async function generateLocal(prompt,device,ticket){
  return new Promise((resolve,reject)=>{
@@ -74,14 +75,15 @@ async function generateLocal(prompt,device,ticket){
   w.postMessage({prepare:true,device});
  });
 }
-async function explain(db){
+async function explain(db,memberReport){
  const ticket=revision,button=$('explainCharts');button.disabled=true;$('explainText').textContent='';
  const counts=aggregates.일별제출,total=counts.reduce((a,b)=>a+b,0);
  const ranked=Object.entries(aggregates.문제별평균).sort((a,b)=>a[1]-b[1]);
  const concepts=Object.entries(aggregates.개념별숙달도).sort((a,b)=>a[1]-b[1]);
  const focus=ranked[0]?.[0];
- const facts=['최근 7일간 제출 '+total+'건 중 100점 제출은 '+aggregates.점수구간별건수[3]+'건입니다.'];
+ const facts=[aggregates.기간+' 기간 제출 '+total+'건 중 100점 제출은 '+aggregates.점수구간별건수[3]+'건입니다.'];
  if(focus)facts.push('차트에 표시된 문제 중 「'+focus+'」의 평균은 '+ranked[0][1]+'점입니다.');
+ if(ranked.length>1)facts.push('「'+ranked.at(-1)[0]+'」의 평균은 '+ranked.at(-1)[1]+'점입니다.');
  if(concepts.length)facts.push('측정된 개념 중 「'+concepts[0][0]+'」의 평균 숙달도는 '+concepts[0][1]+'%입니다.');
  else facts.push('개념 숙달도는 아직 측정되지 않았습니다.');
  const choices=total?[
@@ -94,7 +96,7 @@ async function explain(db){
   let answer;
   if(phone){
    $('explainStatus').textContent='외부 API · 해설 생성 중';
-   const {data,error}=await db.functions.invoke('dashboard-insight',{body:{summary:aggregates}});
+   const {data,error}=await db.functions.invoke(memberReport?'school-admin':'dashboard-insight',{body:{action:'explain',summary:aggregates}});
    if(error){let message;try{message=(await error.context.json()).error}catch{}throw Error(message||'외부 해설 API에 연결할 수 없습니다.')}
    answer=data.answer;
   }else{

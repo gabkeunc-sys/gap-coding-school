@@ -1,0 +1,114 @@
+import {db,isAdmin} from '../access.js';
+import {showIdentity} from '../identity.js';
+import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=members1';
+
+const $=id=>document.getElementById(id);
+let page=1, focusRow, focusScroll=0, person, action, version=0, chartLoad, currentUser;
+const run=fn=>async(...args)=>{try{await fn(...args)}catch(error){$('msg').textContent=error.message}};
+async function api(action, fields={}) {
+  const {data,error}=await db.functions.invoke('school-admin',{body:{action,...fields}});
+  if(error){let message;try{message=(await error.context.json()).error}catch{}throw Error(message||error.message)}
+  return data;
+}
+function button(text, fn){
+  const b=document.createElement('button');
+  b.type='button'; b.textContent=text; b.onclick=run(fn); return b;
+}
+function field(label,name,value='',type='text'){
+  const wrap=document.createElement('label'), input=document.createElement('input');
+  wrap.textContent=label; input.name=name; input.type=type; input.value=value;
+  input.required=name!=='course';
+  if(type==='password'){input.autocomplete='new-password'; input.minLength=8}
+  if(name==='username')input.pattern='[a-zA-Z0-9_]{3,32}';
+  wrap.append(input);$('fields').append(wrap);
+}
+function edit(kind,member){
+  person=member; action=kind;
+  const names={add:'회원 추가',edit:'회원정보 수정',password:'비밀번호 변경',delete:'회원 삭제'};
+  $('title').textContent=names[kind]+(member?' · '+member.username:'');
+  $('fields').replaceChildren();$('error').textContent='';
+  if(kind==='add'){field('아이디','username');field('초기 비밀번호','password','','password')}
+  if(kind==='edit'){field('표시 이름','name',member.display_name);field('과정','course',member.course)}
+  if(kind==='password'){field('새 비밀번호','password','','password');field('새 비밀번호 확인','confirm','','password')}
+  if(kind==='delete'){
+    const notice=document.createElement('p');
+    notice.textContent=member.display_name+' 회원의 계정, 실습 코드, 제출·성적 및 시험 응시 기록이 함께 삭제됩니다.';
+    $('fields').append(notice);field('삭제할 아이디를 입력하세요','confirm');
+  }
+  $('save').textContent=kind==='delete'?'회원 삭제':'저장';$('action').showModal();
+}
+$('form').onsubmit=async event=>{
+  event.preventDefault();const values=Object.fromEntries(new FormData(event.target));
+  if(action==='password'&&values.password!==values.confirm){$('error').textContent='비밀번호가 일치하지 않습니다.';return}
+  if(action==='delete'&&values.confirm!==person.username){$('error').textContent='대상 아이디를 정확히 입력하세요.';return}
+  delete values.confirm;$('save').disabled=$('cancel').disabled=true;
+  try{
+    await api(action,{...values,id:person?.id});
+    $('action').close();$('fields').replaceChildren();
+    $('msg').textContent=action==='delete'?'회원을 삭제했습니다.':'저장했습니다.';
+    if(action==='edit'&&person.id===currentUser.id)await showIdentity(db,currentUser,true);
+    await refresh();
+  }catch(e){($('action').open?$('error'):$('msg')).textContent=e.message}
+  finally{$('save').disabled=$('cancel').disabled=false}
+};
+$('action').oncancel=e=>{if($('save').disabled)e.preventDefault()};
+$('action').onclose=()=>$('fields').replaceChildren();
+$('cancel').onclick=()=>$('action').close();
+$('new').onclick=()=>edit('add');
+async function refresh(){
+  const ticket=++version;
+  const users=await api('list',{page});
+  if(ticket!==version)return;
+  if(!users.length&&page>1){page--;return refresh()}
+  const profiles=users.length?await db.from('school_members').select('user_id,display_name,member_kind,course').in('user_id',users.map(u=>u.id)):{data:[]};
+  if(profiles.error)throw profiles.error;
+  if(ticket!==version)return;
+  const rows=document.createDocumentFragment();
+  for(const user of users){
+    const member={...user,...profiles.data.find(p=>p.user_id===user.id)};
+    const row=document.createElement('article'),name=document.createElement('strong'),meta=document.createElement('small'),info=document.createElement('div'),actions=document.createElement('div');
+    row.className='member';name.textContent=member.display_name||user.username;
+    meta.textContent=[user.username,user.id===currentUser.id?'관리자':member.member_kind==='professor'?'교수회원':'학생회원',member.course].filter(Boolean).join(' · ');
+    info.append(name,meta);row.append(info,actions);
+    const stats=button('성적 분석',()=>{focusRow=stats;focusScroll=window.scrollY;person=member;return analyze()});
+    actions.append(stats,button('회원정보 수정',()=>edit('edit',member)),button('비밀번호 변경',()=>edit('password',member)));
+    if(user.id!==currentUser.id)actions.append(button('회원 삭제',()=>edit('delete',member)));
+    rows.append(row);
+  }
+  $('rows').replaceChildren(rows);$('prev').disabled=page===1;$('next').disabled=users.length<50;$('page').textContent=page+'페이지';
+}
+function list(){
+  version++;resetInsights();$('msg').textContent='';$('analysis').hidden=true;$('directory').hidden=false;$('adminPlace').textContent='회원관리';
+  history.replaceState(null,'','#/members');focusRow?.focus({preventScroll:true});window.scrollTo(0,focusScroll);
+}
+async function analyze(){
+  const ticket=++version, id=person.id, days=Number($('period').value);
+  const start=weekStart()-(days-7)*86400000;
+  $('directory').hidden=true;$('analysis').hidden=false;$('adminPlace').textContent='성적 분석';$('person').textContent=(person.display_name||person.username)+' · 성적 분석';
+  resetInsights();window.scrollTo(0,0);
+  chartLoad??=new Promise(resolve=>{
+    const chart=document.createElement('script');chart.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
+    chart.integrity='sha384-4W8gMhOYqk0FPg9sAMkb3g/P2fXtzbUyDUUgMlA1EEig8z/U/13EYUjErc1H382b';chart.crossOrigin='anonymous';
+    chart.onload=chart.onerror=resolve;document.head.append(chart);
+  });
+  const [lessons,attempts,records]=await Promise.all([fetch('../lessons.json').then(r=>r.json()),
+    allRows(()=>db.from('python_submissions').select('id,lesson,score,created_at').eq('member_id',id).gte('created_at',new Date(start).toISOString()).order('id')),
+    allRows(()=>db.from('current_achievements').select('id,metric,item,value').eq('member_id',id).eq('metric','mastery').order('id')),chartLoad]);
+  if(ticket===version)renderInsights(db,lessons,attempts,records,start,{days,scoreTrend:true});
+}
+$('period').onchange=run(analyze);$('back').onclick=list;
+document.querySelector('.rail-link').onclick=list;
+$('prev').onclick=run(()=>{page--;return refresh()});$('next').onclick=run(()=>{page++;return refresh()});
+$('defaultDays').value=$('period').value=localStorage.getItem('gap:admin:days')==='30'?'30':'7';
+$('settings').onclick=()=>$('preferences').showModal();
+$('defaultDays').onchange=()=>localStorage.setItem('gap:admin:days',$('defaultDays').value);
+$('logout').onclick=run(async()=>{const {error}=await db.auth.signOut();if(error)throw error;location.replace('../?screen=login')});
+async function init(){
+  const {data,error}=await db.auth.getUser();
+  if(!data.user){if(error && error.name!=='AuthSessionMissingError')throw error;location.replace('../?screen=login');return}
+  currentUser=data.user;
+  if(!await isAdmin(currentUser)){location.replace('../practice.html#/practice');return}
+  await showIdentity(db,currentUser,true);
+  list();$('logout').hidden=$('settings').hidden=$('panel').hidden=false;await refresh();
+}
+init().catch(e=>{$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});

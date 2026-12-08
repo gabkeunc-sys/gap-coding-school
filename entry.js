@@ -1,9 +1,8 @@
-import {config} from './config.js';
-let db,authReady=false;
+import {db,isAdmin} from './access.js';
+
 for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{
  e.preventDefault();
  const status=form.querySelector('[role=status]'),button=form.querySelector('button');
- if(!authReady){status.textContent='인증 연결을 준비 중입니다. 잠시 후 다시 시도하세요.';return}
  const registration=form.id==='registerForm',id=form.elements.username.value.trim().toLowerCase(),password=form.elements.password.value;
  status.textContent='';
  const email=id+'@accounts.gapcoding.invalid';
@@ -22,12 +21,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
   form.elements.password.value='';
-  location.replace('./practice.html?v=account6#/practice')
+  location.replace(await isAdmin(result.data.user) ? './admin/#/members' : './practice.html#/practice')
  }catch(error){status.textContent=error.message}
  finally{button.disabled=false}
 };
-
-try{
- const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');
- db=createClient(config.url,config.key);authReady=true;
-}catch{for(const status of document.querySelectorAll('#entry [role=status]'))status.textContent='인증 서버에 연결할 수 없습니다. 페이지를 새로고침하세요.'}

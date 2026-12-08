@@ -21,8 +21,9 @@ jobs:
           node --check app.js
           node --check ai-worker.js
           mkdir -p dist/admin
-          cp index.html app.js style.css ai-worker.js runner.html lessons.json dist/
-          cp admin/index.html dist/admin/
+          cp *.html *.css *.js lessons.json dist/
+          cp -r assets dist/
+          cp admin/*.html admin/*.js admin/*.css dist/admin/
           node --input-type=module <<'JS'
           import fs from 'node:fs';
           const {SB_URL:url,SB_KEY:key}=process.env;

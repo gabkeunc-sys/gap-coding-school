@@ -30,7 +30,19 @@ Deno.serve(async req=>{
  if(protectedMember)return reply({error:"관리자 계정은 회원 삭제 대상에서 제외됩니다."},409);
  result=await db.auth.admin.deleteUser(b.id);break;
  }
- case "adjust":result=await db.from("achievement_events").insert({member_id:b.id,metric:b.metric,item:b.item,value:b.value,reason:b.reason,actor_id:user.id}).select().single();break;
+ case "explain":{
+ const key=Deno.env.get("OPENAI_API_KEY");
+ if(!key)return reply({error:"외부 해설 API 키가 설정되지 않았습니다."},503);
+ const summary=JSON.stringify(b.summary??{});
+ if(summary.length>8000)return reply({error:"집계 범위를 줄여 주세요."},400);
+ const upstream=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:Deno.env.get("TUTOR_MODEL")||"gpt-4o-mini",max_tokens:320,messages:[{role:"system",content:"익명 성적 집계에서 관찰된 강점과 보완점, 다음 연습을 한국어로 설명합니다. 기록이 없으면 자료 부족으로 표시하세요."},{role:"user",content:summary}]}),signal:AbortSignal.timeout(45000)});
+ if(!upstream.ok)return reply({error:"외부 해설 API 요청에 실패했습니다."},502);
+ return reply({answer:(await upstream.json()).choices[0].message.content});
+ }
+ case "password":{
+ if(typeof b.password!=="string"||b.password.length<8)return reply({error:"비밀번호는 8자 이상이어야 합니다."},400);
+ result=await db.auth.admin.updateUserById(b.id,{password:b.password});break;
+ }
  default:return reply({error:"지원하지 않는 작업입니다."},400)
  }
  if(result.error)throw result.error;
