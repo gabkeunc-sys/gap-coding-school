@@ -1,6 +1,6 @@
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
-import {coursePage} from './course-ui.js';
+import {coursePage} from './course-ui.js?v=2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);

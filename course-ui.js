@@ -28,7 +28,7 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
   for(const [label,n] of [['수강 회원',data.members],['실습 제출',data.submissions],['등록 시험',exams.length],['시험 제출',data.results.length]]){const box=el('div','',metrics);el('small',label,box);el('strong',String(n),box)}
   el('h3','시험별 제출 현황',page);
   if(!exams.length)el('p','등록된 시험이 없습니다.',page);
-  for(const e of exams){const done=data.results.filter(r=>r.exam===e.title);el('p',e.title+' · 제출 '+done.length+'건',page)}
+  for(const e of exams){const done=data.results.filter(r=>r.exam_id===e.id);el('p',e.title+' · 제출 '+done.length+'건',page)}
   el('h3','최근 평가 결과',page);if(!data.results.length)el('p','아직 제출된 평가가 없습니다.',page);
   for(const r of data.results)el('p',[r.name,r.exam,r.score+'점',date(r.submitted)].join(' · '),page);return;
  }
@@ -59,7 +59,7 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
   const submitted=exam.attempt?.submitted,closed=Date.now()>=Date.parse(exam.closes_at);
   const state=submitted?'제출 완료':closed?'마감':Date.now()<Date.parse(exam.opens_at)?'응시 예정':exam.attempt?'진행 중':'응시 가능';
   el('p',[state,exam.questions.length+'문항',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card);
-  if(submitted&&exam.attempt.score!=null)el('b',exam.attempt.score+'점',card);
+  if(submitted&&exam.attempt.score!=null){el('b',exam.attempt.score+'점',card);const detail=el('details','',card);el('summary','문항별 결과',detail);exam.questions.forEach((q,i)=>{const mine=exam.attempt.answers?.[i],key=exam.attempt.correct?.[i];el('p',(i+1)+'. '+q.prompt+' · 내 답: '+(q.choices[mine]??'—')+(key==null?'':' · '+(mine===key?'정답':'정답: '+q.choices[key])),detail)})}
   if(view==='manage-exams'||submitted||closed||state==='응시 예정')continue;
   const start=button(card,exam.attempt?'이어서 응시':'응시하기',()=>{start.hidden=true;
    const form=el('form','',card);form.className='studio-form';const answers=exam.attempt?.answers?.slice()||Array(exam.questions.length).fill(null);
