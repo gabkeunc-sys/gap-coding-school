@@ -1,4 +1,4 @@
-import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js';
+import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=2';
 import {similarities} from './tutor-search.js';
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
@@ -53,7 +53,7 @@ function run(submit){
  const dispatch=()=>{const channel=new MessageChannel();port=channel.port1;
  port.onmessage=async({data})=>{clearTimeout(timer);if(data.error){stop('실행기 오류 · '+data.error);return}
  const rows=data.outputs;
- lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  기대 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.trimEnd();
+ lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  문제에서 요구하는 출력 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.trimEnd();
  lastRun={lesson:selected.id, ...d, submitted:submit, ok:rows[0].ok, output:lastOutput};
  $('output').textContent=lastOutput||'(출력 없음)';
  try{if(submit&&user?.id===uid){const results=rows.map(r=>r.ok?r.text.trimEnd():null);

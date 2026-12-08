@@ -26,10 +26,10 @@ export function runEvidence(lesson, draft, run) {
   if (run.submitted) return '제출 시 검사한 결과\n' + run.output.slice(0, 1200);
   const quote = value => JSON.stringify(value.slice(0, 240));
   const sample = lesson.cases.find(([input]) => input === draft.stdin);
-  const parts = ['입력 ' + quote(draft.stdin) + '에서 ' + (run.ok ? '실제 출력은 ' : '실행 오류는 ') + quote(run.output) + '입니다.'];
-  if (sample && run.ok) parts.push('이 입력의 기대 출력은 ' + quote(sample[1]) + '입니다. ' + (run.output === sample[1] ? '두 출력이 일치합니다.' : '두 출력이 다릅니다.'));
+  const parts = ['입력 ' + quote(draft.stdin) + '에서 ' + (run.ok ? '현재 코드의 실행 결과는 ' : '실행 오류는 ') + quote(run.output) + '입니다.'];
   if (run.ok && /^\s*(?:import re\s*\n)?\s*(\w+)\s*=\s*input\(\)\s*\n\s*print\(\s*\1\s*\)\s*$/.test(draft.code))
     parts.push('input()으로 읽은 문자열을 print()에 그대로 전달해 입력 문장 전체가 출력됩니다.');
+  if (sample && run.ok) parts.push('문제에서 요구하는 출력은 ' + quote(sample[1]) + '입니다. ' + (run.output === sample[1] ? '현재 코드가 이 예제를 통과했습니다.' : '현재 코드는 이 예제를 통과하지 못했습니다.'));
   return parts.join(' ');
 }
 
