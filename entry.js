@@ -1,4 +1,4 @@
-import {db,isAdmin} from './access.js';
+
 
 for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{
  e.preventDefault();
@@ -8,6 +8,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
  const email=id+'@accounts.gapcoding.invalid';
  button.disabled=true;
  try{
+  const {db,isAdmin}=await import('./access.js');
   if(registration&&id==='admin')throw Error('이미 사용 중인 아이디입니다.');
   const result=registration
    ?await db.auth.signUp({email,password,options:{data:{full_name:form.elements.fullName.value.trim(),member_kind:form.elements.memberKind?.value||'student'}}})

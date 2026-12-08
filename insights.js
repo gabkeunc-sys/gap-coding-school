@@ -57,9 +57,9 @@ export function renderInsights(db,lessons,attempts,records,start=weekStart(),opt
  draw('mastery','radar',concepts,scores,'%',scores.every(v=>v==null)?'아직 측정된 개념이 없습니다.':'');
  draw('tasks','bar',titles,means,'점',empty);
  aggregates={기간:days[0]+' ~ '+days.at(-1),일별제출:counts,점수구간별건수:bins,개념별숙달도:Object.fromEntries(concepts.map((c,i)=>[c,scores[i]]).filter(([,v])=>v!=null)),문제별평균:Object.fromEntries(titles.map((t,i)=>[t,means[i]]))};
- $('explainStatus').textContent=phone?'외부 API 연결 후 모바일 해설을 사용할 수 있습니다.':'해설을 생성할 수 있습니다.';$('explainCharts').disabled=phone&&!options.scoreTrend;
- $('explainCharts').onclick=()=>explain(db,options.scoreTrend);
- if(phone&&options.scoreTrend)$('explainStatus').textContent='해설 생성 시 선택 회원의 익명 성적 집계를 외부 API에 전송합니다.';
+ $('explainStatus').textContent=phone?'외부 API 연결 후 모바일 해설을 사용할 수 있습니다.':'해설을 생성할 수 있습니다.';$('explainCharts').disabled=phone;
+ $('explainCharts').onclick=()=>explain();
+ if(phone&&options.scoreTrend)$('explainStatus').textContent='모바일에서는 성적 차트를 조회할 수 있습니다. AI 해설은 데스크톱에서 실행합니다.';
 }
 async function generateLocal(prompt,device,ticket){
  return new Promise((resolve,reject)=>{
@@ -75,7 +75,8 @@ async function generateLocal(prompt,device,ticket){
   w.postMessage({prepare:true,device});
  });
 }
-async function explain(db,memberReport){
+async function explain(){
+ if(phone)return;
  const ticket=revision,button=$('explainCharts');button.disabled=true;$('explainText').textContent='';
  const counts=aggregates.일별제출,total=counts.reduce((a,b)=>a+b,0);
  const ranked=Object.entries(aggregates.문제별평균).sort((a,b)=>a[1]-b[1]);
@@ -94,12 +95,7 @@ async function explain(db,memberReport){
  const prompt=facts.join(' ')+'\n다음 학습 행동 중 우선할 하나를 고르세요.\n'+choices.map((v,i)=>'ABC'[i]+'. '+v).join('\n');
  try{
   let answer;
-  if(phone){
-   $('explainStatus').textContent='외부 API · 해설 생성 중';
-   const {data,error}=await db.functions.invoke(memberReport?'school-admin':'dashboard-insight',{body:{action:'explain',summary:aggregates}});
-   if(error){let message;try{message=(await error.context.json()).error}catch{}throw Error(message||'외부 해설 API에 연결할 수 없습니다.')}
-   answer=data.answer;
-  }else{
+  {
    $('explainStatus').textContent='로컬 모델 준비 중';
    let gpu=false;try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}
    if(ticket!==revision)return;

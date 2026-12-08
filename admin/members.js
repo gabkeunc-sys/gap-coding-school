@@ -1,6 +1,6 @@
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
-import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=members1';
+import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=members2';
 
 const $=id=>document.getElementById(id);
 let page=1, focusRow, focusScroll=0, person, action, version=0, chartLoad, currentUser;
