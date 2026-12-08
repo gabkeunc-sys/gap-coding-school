@@ -98,32 +98,6 @@ async function ask(q){
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
-for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{
- e.preventDefault();
- const status=form.querySelector('[role=status]'),button=form.querySelector('button');
- if(!authReady){status.textContent='인증 연결을 준비 중입니다. 잠시 후 다시 시도하세요.';return}
- const registration=form.id==='registerForm',id=form.elements.username.value.trim().toLowerCase(),password=form.elements.password.value;
- status.textContent='';
- const email=id+'@accounts.gapcoding.invalid';
- button.disabled=true;
- try{
-  if(registration&&id==='admin')throw Error('이미 사용 중인 아이디입니다.');
-  const result=registration
-   ?await db.auth.signUp({email,password,options:{data:{full_name:form.elements.fullName.value.trim()}}})
-   :await db.auth.signInWithPassword({email,password});
-  if(result.error){
-   const code=result.error.code;
-   if(code==='invalid_credentials')throw Error('아이디 또는 비밀번호를 확인하세요.');
-   if(code==='user_already_exists'||code==='email_exists')throw Error('이미 사용 중인 아이디입니다.');
-   if(result.error.status===429)throw Error('요청이 많습니다. 잠시 후 다시 시도하세요.');
-   throw result.error
-  }
-  if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
-  form.elements.password.value='';
-  location.replace(new URL('./',location.href))
- }catch(error){status.textContent=error.message}
- finally{button.disabled=false}
-};
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace(new URL('./',location.href))};
 async function showLearning(){
  const list=$('records'), panel=$('dashboard');
@@ -171,8 +145,8 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(user){owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
+ if(!user){location.replace('./');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
  if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/')}else document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}
-}catch{for(const status of document.querySelectorAll('#entry [role=status]'))status.textContent='인증 서버 연결에 실패했습니다. 페이지를 새로고침하세요.'}
+}catch{location.replace('./')}
 
