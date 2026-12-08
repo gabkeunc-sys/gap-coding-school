@@ -1,3 +1,4 @@
+import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
 const lessons=await fetch('./lessons.json').then(r=>r.json());
@@ -145,8 +146,8 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?screen=login-2');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
- if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=routes2')}else document.body.classList.remove('entry');
+ if(!user){location.replace('./?screen=login-2');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=identity1')}else document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}
 }catch{location.replace('./?screen=login-2')}
 

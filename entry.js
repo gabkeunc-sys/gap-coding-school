@@ -11,7 +11,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
  try{
   if(registration&&id==='admin')throw Error('이미 사용 중인 아이디입니다.');
   const result=registration
-   ?await db.auth.signUp({email,password,options:{data:{full_name:form.elements.fullName.value.trim()}}})
+   ?await db.auth.signUp({email,password,options:{data:{full_name:form.elements.fullName.value.trim(),member_kind:form.elements.memberKind?.value||'student'}}})
    :await db.auth.signInWithPassword({email,password});
   if(result.error){
    const code=result.error.code;
@@ -22,7 +22,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
   form.elements.password.value='';
-  location.replace('./practice.html?v=routes2')
+  location.replace('./practice.html?v=identity1')
  }catch(error){status.textContent=error.message}
  finally{button.disabled=false}
 };
