@@ -1,3 +1,4 @@
+import {cachedModelFiles} from './model-cache.js';
 import {config} from './config.js';
 let generate;
 self.onmessage=async({data})=>{
@@ -7,8 +8,14 @@ self.onmessage=async({data})=>{
    env.allowLocalModels=false;
    env.useBrowserCache=true;
    env.backends.onnx.wasm.numThreads=1;
+   const cached=await cachedModelFiles();
    const options={device:data.device==='GPU'?'webgpu':'wasm',dtype:'q4',progress_callback:event=>{
-    if(event.status==='progress'&&event.total>0)postMessage({status:event.file.split('/').pop()+' · '+Math.round(100*event.loaded/event.total)+'%'});
+    if(event.status==='ready'){postMessage({status:'모델을 메모리에 불러오는 중'});return}
+    if(event.status==='done'){postMessage({status:'모델 파일 확인 및 초기화 중'});return}
+    if(event.file && ['download','progress'].includes(event.status)){
+     const percent=event.total>0?Math.min(100,Math.round(100*event.loaded/event.total)):null;
+     postMessage({status:cached.has(event.file)?'저장된 파일 읽는 중':'모델 파일 다운로드 중',file:event.file.split('/').pop(),percent:Number.isFinite(percent)?percent:null});
+    }
    }};
    generate=await pipeline('text-generation',config.model,options);
    postMessage({status:'시험 추론 중'});

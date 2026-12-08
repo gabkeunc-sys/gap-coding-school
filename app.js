@@ -1,3 +1,4 @@
+import {cachedModelFiles} from './model-cache.js';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
@@ -65,20 +66,31 @@ for(const [label,id] of modes)$('mode').add(option(label,id));
 function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중'):m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
 function changeMode(){
  epoch++;ai?.terminate();ai=null;ready=false;working=false;$('ask').querySelector('button').disabled=false;
- const m=$('mode').value;locationLabel();showState(m==='api'?'질문 전송 대기':m==='rule'?'문제별 힌트 준비 완료':'실행 환경 확인 중');
+ const m=$('mode').value;
+ $('modelControls').hidden=m!=='local';$('download').disabled=true;$('meter').hidden=true;$('fileState').textContent='';$('download').textContent='모델 다운로드';
+ if(m==='local')device='';
+ locationLabel();showState(m==='api'?'질문 전송 대기':m==='rule'?'문제별 힌트 준비 완료':'실행 환경 확인 중');
  if(m==='local')detect(epoch)
 }
-async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}if(ticket!==epoch)return;device=gpu?'GPU':'CPU';locationLabel();showState('첫 질문에서 모델을 준비합니다.')}
+async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}if(ticket!==epoch)return;device=gpu?'GPU':'CPU';locationLabel();
+ const cached=await cachedModelFiles();if(ticket!==epoch||working)return;
+ const saved=[...cached].some(file=>/\.onnx(?:_data)?$/.test(file));
+ showState(saved?'미로딩 · 저장된 모델 파일 있음':'미로딩 · 모델 준비 전');
+ $('download').textContent=saved?'저장된 모델 불러오기':'모델 다운로드';$('download').disabled=false}
 function hint(){if(/IndentationError/.test(lastOutput))return '들여쓰기 오류가 난 줄과 바로 위 블록의 공백 수를 비교하세요.';if(/NameError/.test(lastOutput))return '오류에 표시된 이름과 변수를 처음 정의한 줄의 철자를 비교하세요.';return lesson.hint}
 function prepare(prompt,ticket){
- ai=new Worker('./ai-worker.js',{type:'module'});const current=ai;
+ $('download').disabled=true;$('download').textContent='모델 준비 중';$('meter').hidden=false;$('meter').removeAttribute('value');$('fileState').textContent='';
+ ai=new Worker('./ai-worker.js?v=model1',{type:'module'});const current=ai;
  const fail=()=>{if(ticket!==epoch||current!==ai)return;ai.terminate();ai=null;ready=false;
  if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(prompt,ticket);return}
- $('mode').value='rule';changeMode();post(hint());showState('로컬 모델 준비 실패 · 규칙 기반 도움')};
+ $('mode').value='rule';changeMode();if(prompt)post(hint());showState('모델 로딩 실패 · 규칙 기반 도움 사용 중')};
  ai.onerror=fail;ai.onmessage=({data})=>{if(ticket!==epoch||current!==ai)return;
- if(data.error){fail();return}if(data.status){showState(data.status);return}
- if(data.ready){ready=true;showState('답변 생성 중');ai.postMessage({prompt});return}
- if(data.answer){post(data.answer);working=false;$('ask').querySelector('button').disabled=false;showState('Qwen 준비 완료')}};
+ if(data.error){fail();return}if(data.status){showState(data.status);$('fileState').textContent=data.file?[data.file,data.percent==null?'':data.percent+'%'].filter(Boolean).join(' · '):'';
+ if(data.percent==null)$('meter').removeAttribute('value');else $('meter').value=data.percent;return}
+ if(data.ready){ready=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
+ if(prompt){showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt})}
+ else{working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}return}
+ if(data.answer){post(data.answer);working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
 }
 async function ask(q){
@@ -88,7 +100,7 @@ async function ask(q){
  const prompt=['문제 '+lesson.task,'코드\n'+$('code').value.slice(0,7000),'실행 결과\n'+lastOutput.slice(-2200),'질문 '+q].join('\n');
  if(m==='rule'){post(hint());return}
  working=true;$('ask').querySelector('button').disabled=true;
- if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('답변 생성 중');ai.postMessage({prompt});return}
+ if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt});return}
  try{if(!user)throw Error('외부 AI를 사용하려면 로그인하세요.');
  showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
  if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
@@ -96,6 +108,7 @@ async function ask(q){
  catch(e){if(ticket===epoch){showState(e.message);$('question').value=q}}
  finally{if(ticket===epoch){working=false;$('ask').querySelector('button').disabled=false}}
 }
+$('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;working=true;$('ask').querySelector('button').disabled=true;prepare(null,epoch)};
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
@@ -147,7 +160,7 @@ try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
  if(!user){location.replace('./?screen=login-2');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
- if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=identity1')}else document.body.classList.remove('entry');
+ if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=model1')}else document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}
 }catch{location.replace('./?screen=login-2')}
 
