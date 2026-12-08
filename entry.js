@@ -1,4 +1,4 @@
-import {prepareIntro,enterSchool} from './intro.js';
+import {prepareIntro,enterSchool} from './intro.js?v=studio';
 import {config} from './config.js';
 let db,authReady=false;
 for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{

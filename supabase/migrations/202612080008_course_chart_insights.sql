@@ -1,0 +1,6 @@
+create function public.course_insight(c text) returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if not school_private.can_manage(c) or trim(c)='' then raise exception '담당 과정 배정이 필요합니다';end if;
+ return jsonb_build_object('attempts',coalesce((select jsonb_agg(jsonb_build_object('lesson',s.lesson,'score',s.score,'created_at',s.created_at)) from public.python_submissions s join public.school_members m on m.user_id=s.member_id where m.course=c and m.member_kind='student' and s.created_at>=((date_trunc('day',now() at time zone 'Asia/Seoul')-interval '6 days') at time zone 'Asia/Seoul')),'[]'),'mastery',coalesce((select jsonb_agg(jsonb_build_object('metric','mastery','item',r.item,'value',r.avg)) from (select a.item,avg((a.value::text)::numeric) as avg from public.current_achievements a join public.school_members m on m.user_id=a.member_id where m.course=c and m.member_kind='student' and a.metric='mastery' group by a.item) r),'[]'));
+end $$;
+revoke all on function public.course_insight(text) from public,anon;grant execute on function public.course_insight(text) to authenticated;

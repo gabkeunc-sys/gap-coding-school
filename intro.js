@@ -22,11 +22,11 @@ export async function enterSchool(db,user){
   gain=context.createGain();gain.gain.value=muted?0:0.42;gain.connect(context.destination);
   source=context.createBufferSource();source.buffer=audio;source.connect(gain);source.start();
  }).catch(()=>{});
- let destination='./practice.html?v=dashboard3';
+ let destination='./practice.html?v=studio';
  const findDestination=async()=>{
   const {data}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();
   if(!active)return;
-  if(data)destination='./admin/?v=dashboard3';
+  if(data)destination='./admin/?v=studio';
   const preload=document.createElement('link');preload.rel='prefetch';preload.href=destination;document.head.append(preload);
  };
  const routing=findDestination().catch(()=>{});

@@ -1,0 +1,1 @@
+const gear=document.getElementById('personalSettings'),personal=document.getElementById('personal');if(gear&&personal){const quiet=document.getElementById('quietIntro');gear.onclick=()=>{quiet.checked=localStorage.getItem('gap:intro-muted')==='yes';personal.showModal()};quiet.onchange=()=>localStorage.setItem('gap:intro-muted',quiet.checked?'yes':'no')}
