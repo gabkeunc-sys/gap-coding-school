@@ -35,7 +35,7 @@ function stop(message){python?.remove();python=null;release();lastOutput=message
 $('stop').onclick=()=>stop('실행을 중지했습니다.');
 function run(submit){
  if(busy)return;
- if(submit&&!user){note('제출 기록을 저장하려면 Google로 로그인하세요.');return}
+ if(submit&&!user){note('제출 기록을 저장하려면 로그인하세요.');return}
  const d=draft(),selected=lesson,uid=owner;
  busy=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;$('output').textContent='파이썬 실행기 준비 중…';
  const inputs=submit?selected.cases.map(c=>c[0]):[d.stdin];
@@ -88,7 +88,7 @@ async function ask(q){
  if(m==='rule'){post(hint());return}
  working=true;$('ask').querySelector('button').disabled=true;
  if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('답변 생성 중');ai.postMessage({prompt});return}
- try{if(!user)throw Error('외부 AI를 사용하려면 Google로 로그인하세요.');
+ try{if(!user)throw Error('외부 AI를 사용하려면 로그인하세요.');
  showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
  if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
  if(ticket===epoch){post(data.answer);$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
@@ -98,31 +98,48 @@ async function ask(q){
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
-let identity=null;
-async function googleLogin(){
- if(!authReady)throw Error('로그인 연결을 준비하고 있습니다.');
- const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('./',location.href).href}});
- if(error)throw error;
-}
-function showJoin(){
- $('joinName').value=sessionStorage.getItem('school:join-name')||identity?.user_metadata?.full_name||'';
- $('joinInfo').textContent=identity?'Google 인증이 완료되었습니다. 이름을 확인하고 가입을 완료하세요.':'학습 기록에 표시할 이름을 입력하세요.';
- $('joinGo').textContent=identity?'회원가입 완료':'Google로 인증하고 가입';
+let registration=false;
+function openAccountForm(signup){
+ registration=signup;
+ $('joinForm').reset();
+ $('joinTitle').textContent=signup?'회원가입':'로그인';
+ $('joinNameRow').hidden=!signup;
+ $('joinName').required=signup;
+ $('password').autocomplete=signup?'new-password':'current-password';
+ $('password').minLength=signup?8:1;
+ $('joinGo').textContent=signup?'회원가입':'로그인';
+ $('joinInfo').textContent='';
  $('join').showModal();
+ $('username').focus();
 }
-$('signup').onclick=showJoin;
+$('signup').onclick=()=>openAccountForm(true);
+$('joinCancel').onclick=()=>$('join').close();
 $('joinForm').onsubmit=async e=>{
- e.preventDefault();const name=$('joinName').value.trim();if(!name)return;
+ e.preventDefault();
+ if(!authReady){$('joinInfo').textContent='인증 연결을 준비하고 있습니다.';return}
+ const id=$('username').value.trim().toLowerCase();
+ const password=$('password').value;
+ const email=id+'@accounts.gapcoding.invalid';
  $('joinGo').disabled=true;
  try{
- if(!identity){sessionStorage.setItem('school:join-name',name);await googleLogin();return}
- const {error}=await db.rpc('join_school',{display_name:name});if(error)throw error;
- sessionStorage.removeItem('school:join-name');location.replace(new URL('./',location.href))
- }catch(error){$('joinInfo').textContent=error.message}finally{$('joinGo').disabled=false}
+  if(registration&&id==='admin')throw Error('이미 사용 중인 아이디입니다.');
+  const result=registration
+   ?await db.auth.signUp({email,password,options:{data:{full_name:$('joinName').value.trim()}}})
+   :await db.auth.signInWithPassword({email,password});
+  if(result.error){
+   const code=result.error.code;
+   if(code==='invalid_credentials')throw Error('아이디 또는 비밀번호를 확인하세요.');
+   if(code==='user_already_exists'||code==='email_exists')throw Error('이미 사용 중인 아이디입니다.');
+   if(result.error.status===429)throw Error('요청이 많습니다. 잠시 후 다시 시도하세요.');
+   throw result.error
+  }
+  if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
+  $('password').value='';
+  location.replace(new URL('./',location.href))
+ }catch(error){$('joinInfo').textContent=error.message}
+ finally{$('joinGo').disabled=false}
 };
-async function cancelJoin(){sessionStorage.removeItem('school:join-name');if(identity&&!user){await db.auth.signOut();location.reload();return}$('join').close()}
-$('joinCancel').onclick=cancelJoin;$('join').oncancel=e=>{e.preventDefault();cancelJoin()};
-$('auth').onclick=async()=>{try{if(user){await saving;await db.auth.signOut();location.replace(new URL('./',location.href));return}await googleLogin()}catch(e){note(e.message)}};
+$('auth').onclick=async()=>{if(!user){openAccountForm(false);return}await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace(new URL('./',location.href))};
 async function showLearning(){
  const list=$('records'), panel=$('dashboard');
  list.replaceChildren();if(!panel.open)panel.showModal();
@@ -166,8 +183,9 @@ async function showLearning(){
 $('home').onclick=showLearning;
 $('close').onclick=()=>$('dashboard').close();
 await select(localStorage.getItem('gap:last:guest'));changeMode();
-try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();identity=data.session?.user;authReady=true;
- if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data)user=identity;else showJoin()}
+try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
+ if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
+ if(!user&&new URLSearchParams(location.search).has('login'))openAccountForm(false);
  if(user){$('signup').hidden=true;owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
  if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/')}
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}

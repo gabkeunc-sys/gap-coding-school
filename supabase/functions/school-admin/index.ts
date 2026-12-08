@@ -16,8 +16,13 @@ Deno.serve(async req=>{
  switch(b.action){
  case "list":result=await db.auth.admin.listUsers({page:Math.max(1,Number(b.page)||1),perPage:50});
  if(result.error)throw result.error;
- return reply(result.data.users.map(u=>({id:u.id,email:u.email})));
- case "add":result=await db.auth.admin.createUser({email:String(b.email).trim()});break;
+ return reply(result.data.users.map(u=>({id:u.id,username:u.email?.split('@')[0]})));
+ case "add":{
+ const id=String(b.username??"").trim().toLowerCase();
+ if(!/^[a-z0-9_]{3,32}$/.test(id)||id==="admin"||typeof b.password!=="string"||b.password.length<8)return reply({error:"아이디 또는 비밀번호 형식을 확인하세요."},400);
+ result=await db.auth.admin.createUser({email:id+"@accounts.gapcoding.invalid",password:b.password,email_confirm:true,user_metadata:{full_name:id}});
+ break;
+ }
  case "edit":result=await db.from("school_members").update({display_name:String(b.name).trim().slice(0,100),course:String(b.course).trim().slice(0,200)}).eq("user_id",b.id).select().single();break;
  case "delete":{
  const {data:protectedMember,error:lookup}=await db.from("school_admins").select("user_id").eq("user_id",b.id).maybeSingle();
