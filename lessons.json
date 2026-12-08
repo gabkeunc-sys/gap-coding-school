@@ -1,0 +1,266 @@
+[
+  {
+    "id": "range",
+    "unit": "반복문",
+    "title": "1부터 n까지 더하기",
+    "task": "입력받은 정수 n까지 모든 자연수의 합을 출력하세요.",
+    "starter": "n = int(input())\ntotal = 0\nfor i in range(1, n):\n    total += i\nprint(total)",
+    "hint": "range의 끝값과 마지막으로 더해지는 수를 비교해 보세요.",
+    "cases": [
+      [
+        "5",
+        "15"
+      ],
+      [
+        "1",
+        "1"
+      ],
+      [
+        "10",
+        "55"
+      ]
+    ]
+  },
+  {
+    "id": "quantity",
+    "unit": "자료형",
+    "title": "상자에 담긴 총수량",
+    "task": "첫 줄의 상자 수와 둘째 줄의 상자당 수량을 곱해 출력하세요.",
+    "starter": "boxes = int(input())\ncount = int(input())\n",
+    "hint": "두 정수를 곱한 값을 print로 출력하세요.",
+    "cases": [
+      [
+        "3\n8",
+        "24"
+      ],
+      [
+        "1\n7",
+        "7"
+      ],
+      [
+        "0\n4",
+        "0"
+      ]
+    ]
+  },
+  {
+    "id": "label",
+    "unit": "문자열",
+    "title": "배송 코드 정리",
+    "task": "입력의 양끝 공백을 제거하고 영문자를 대문자로 바꾸세요.",
+    "starter": "code = input()\n",
+    "hint": "strip과 upper를 차례로 적용해 보세요.",
+    "cases": [
+      [
+        "  seoul  ",
+        "SEOUL"
+      ],
+      [
+        "ab12",
+        "AB12"
+      ],
+      [
+        " x",
+        "X"
+      ]
+    ]
+  },
+  {
+    "id": "threshold",
+    "unit": "조건문",
+    "title": "무료 배송 판정",
+    "task": "주문액이 30000원 이상이면 무료, 그 미만이면 유료를 출력하세요.",
+    "starter": "amount = int(input())\n",
+    "hint": "경계값 30000이 어느 쪽에 속하는지 확인하세요.",
+    "cases": [
+      [
+        "30000",
+        "무료"
+      ],
+      [
+        "29999",
+        "유료"
+      ],
+      [
+        "45000",
+        "무료"
+      ]
+    ]
+  },
+  {
+    "id": "even",
+    "unit": "반복문",
+    "title": "짝수만 합산하기",
+    "task": "1부터 입력값 n까지 짝수만 더해 출력하세요.",
+    "starter": "n = int(input())\ntotal = 0\n",
+    "hint": "2부터 2씩 증가시키는 range를 생각해 보세요.",
+    "cases": [
+      [
+        "6",
+        "12"
+      ],
+      [
+        "1",
+        "0"
+      ],
+      [
+        "7",
+        "12"
+      ]
+    ]
+  },
+  {
+    "id": "function",
+    "unit": "함수",
+    "title": "시간을 분으로",
+    "task": "첫 줄의 시간과 둘째 줄의 분을 받아 전체 분을 계산하는 함수를 작성하고 결과를 출력하세요.",
+    "starter": "def to_minutes(hours, minutes):\n    pass\n\nh = int(input())\nm = int(input())\nprint(to_minutes(h, m))",
+    "hint": "함수에서 반환할 값은 시간 × 60과 분의 합입니다.",
+    "cases": [
+      [
+        "2\n15",
+        "135"
+      ],
+      [
+        "0\n45",
+        "45"
+      ],
+      [
+        "1\n0",
+        "60"
+      ]
+    ]
+  },
+  {
+    "id": "list",
+    "unit": "리스트",
+    "title": "최대 수량 찾기",
+    "task": "공백으로 구분된 정수 중 최댓값을 출력하세요.",
+    "starter": "items = input().split()\n",
+    "hint": "문자열을 정수로 변환한 후 max를 적용하세요.",
+    "cases": [
+      [
+        "3 12 5",
+        "12"
+      ],
+      [
+        "-5 -2",
+        "-2"
+      ],
+      [
+        "8",
+        "8"
+      ]
+    ]
+  },
+  {
+    "id": "dict",
+    "unit": "딕셔너리",
+    "title": "품목별 개수",
+    "task": "첫 줄의 품목 목록에서 둘째 줄 품목이 나온 횟수를 출력하세요.",
+    "starter": "items = input().split()\ntarget = input()\n",
+    "hint": "딕셔너리에 품목별 횟수를 누적하세요.",
+    "cases": [
+      [
+        "A B A\nA",
+        "2"
+      ],
+      [
+        "X Y\nZ",
+        "0"
+      ],
+      [
+        "K\nK",
+        "1"
+      ]
+    ]
+  },
+  {
+    "id": "error",
+    "unit": "예외 처리",
+    "title": "정수 읽기",
+    "task": "입력을 정수로 바꾸어 출력하세요. 변환할 수 없으면 오류를 출력하세요.",
+    "starter": "value = input()\n",
+    "hint": "int 변환을 try에 넣고 ValueError를 처리하세요.",
+    "cases": [
+      [
+        "12",
+        "12"
+      ],
+      [
+        "abc",
+        "오류"
+      ],
+      [
+        "-5",
+        "-5"
+      ]
+    ]
+  },
+  {
+    "id": "file",
+    "unit": "파일",
+    "title": "기록 다시 읽기",
+    "task": "입력 문장을 note.txt에 쓰고, 파일을 다시 열어 읽은 내용을 출력하세요.",
+    "starter": "message = input()\n",
+    "hint": "with open에서 쓰기 모드와 읽기 모드를 차례로 사용하세요.",
+    "cases": [
+      [
+        "서울",
+        "서울"
+      ],
+      [
+        "Python",
+        "Python"
+      ],
+      [
+        "12",
+        "12"
+      ]
+    ]
+  },
+  {
+    "id": "class",
+    "unit": "클래스",
+    "title": "재고 객체",
+    "task": "Stock 클래스에 초기 수량을 보관하고 입고 수량을 더한 최종 수량을 출력하세요.",
+    "starter": "class Stock:\n    pass\n\ninitial = int(input())\nadded = int(input())\n",
+    "hint": "__init__에서 수량을 저장하고 메서드에서 self의 값을 갱신하세요.",
+    "cases": [
+      [
+        "3\n4",
+        "7"
+      ],
+      [
+        "0\n2",
+        "2"
+      ],
+      [
+        "7\n0",
+        "7"
+      ]
+    ]
+  },
+  {
+    "id": "regex",
+    "unit": "정규표현식",
+    "title": "주문 번호 추출",
+    "task": "문장에 등장하는 첫 번째 연속 숫자를 출력하세요. 숫자가 없으면 없음을 출력하세요.",
+    "starter": "import re\ntext = input()\n",
+    "hint": "re.search로 숫자를 찾고 검색 결과가 있는지 확인하세요.",
+    "cases": [
+      [
+        "주문 A-102 배송",
+        "102"
+      ],
+      [
+        "서울",
+        "없음"
+      ],
+      [
+        "x3y42",
+        "3"
+      ]
+    ]
+  }
+]

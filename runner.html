@@ -1,0 +1,49 @@
+<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net; worker-src blob:; connect-src https://cdn.jsdelivr.net"><script>
+const base = 'https://cdn.jsdelivr.net/pyodide/v0.22.1/full/';
+function runtime(base) {
+ let ready;
+ self.onmessage=async({data:{code,inputs}})=>{
+  try {
+   if(!ready){importScripts(base+'pyodide.js');ready=loadPyodide({indexURL:base})}
+   const py=await ready;
+   const outputs=[];
+   for(const input of inputs){
+    py.globals.set('source_text',code);py.globals.set('input_text',input);
+    const output=await py.runPythonAsync(`
+import contextlib, io, sys, os, tempfile, traceback
+def run_lesson():
+    previous_input, previous_dir = sys.stdin, os.getcwd()
+    output = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder:
+        try:
+            os.chdir(folder)
+            sys.stdin = io.StringIO(input_text + "\\n")
+            with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+                exec(compile(source_text, "main.py", "exec"), {"__name__": "__main__"})
+            return {"text": output.getvalue()[:12000], "ok": True}
+        except BaseException:
+            return {"text": (output.getvalue() + traceback.format_exc())[-12000:], "ok": False}
+        finally:
+            sys.stdin = previous_input
+            os.chdir(previous_dir)
+import json
+json.dumps(run_lesson(), ensure_ascii=False)
+`);
+    outputs.push(JSON.parse(output))
+   }
+   self.postMessage({outputs})
+  }catch(e){self.postMessage({error:String(e.message||e)})}
+ };
+}
+let worker;
+window.onmessage=({source,data,ports})=>{
+ if(source!==parent||!ports[0])return;
+ const port=ports[0];
+ if(data.stop){worker?.terminate();worker=null;port.close();return}
+ if(!worker){const url=URL.createObjectURL(new Blob(['('+runtime.toString()+')('+JSON.stringify(base)+')'],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url)}
+ worker.onmessage=e=>{port.postMessage(e.data);port.close()};
+ worker.onerror=e=>{port.postMessage({error:e.message});port.close();worker.terminate();worker=null};
+ worker.postMessage(data);
+};
+parent.postMessage({runnerReady:true},'*');
+</script>

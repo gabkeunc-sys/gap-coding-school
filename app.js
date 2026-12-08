@@ -1,0 +1,114 @@
+import {config} from './config.js';
+const $=id=>document.getElementById(id);
+const lessons=await fetch('./lessons.json').then(r=>r.json());
+const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
+let db,user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
+let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
+const key=(part,id=lesson.id)=>'gap-school:'+owner+':'+id+':'+part;
+const note=text=>$('saveState').textContent=text;
+const showState=text=>$('state').textContent=text;
+const option=(name,value)=>new Option(name,value);
+function lines(){ $('lines').textContent=$('code').value.split('\n').map((_,i)=>i+1).join('\n')}
+function setCode(value){$('code').value=value;lines()}
+function draft(){return {code:$('code').value,stdin:$('stdin').value}}
+function remember(){const d={...draft(),at:new Date().toISOString()};localStorage.setItem(key('draft'),JSON.stringify(d));pending=null;return d}
+function persist(){const d=remember();if(!user)return;const row={member_id:user.id,lesson:lesson.id,code:d.code,stdin:d.stdin,updated_at:d.at};
+saving=saving.catch(()=>{}).then(async()=>{const {error}=await db.from('python_drafts').upsert(row);if(owner===row.member_id&&lesson.id===row.lesson)note(error?'이 기기에 저장됨 · 연결 후 다시 저장하세요.':'개인 기록에 저장됨')})}
+async function select(id){
+ const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
+ $('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
+ $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
+ const local=JSON.parse(localStorage.getItem(key('draft'))||'null');setCode(local?.code??selected.starter);$('stdin').value=local?.stdin??selected.cases[0][0];
+ lastOutput='';$('output').textContent='실행 버튼을 누르면 결과가 표시됩니다.';assisted=!!localStorage.getItem(key('hint'));pending=null;$('chat').replaceChildren();note(user?'개인 학습 기록':'이 기기에 자동 저장');
+ if(user){const uid=user.id,before=$('code').value,input=$('stdin').value;
+ const {data}=await db.from('python_drafts').select('*').eq('member_id',uid).eq('lesson',id).maybeSingle();
+ if(data&&lesson.id===id&&owner===uid&&before===$('code').value&&input===$('stdin').value&&(!local||data.updated_at>local.at)){setCode(data.code);$('stdin').value=data.stdin}}
+}
+for(const l of lessons)$('lesson').add(option(l.title,l.id));
+$('lesson').onchange=()=>{persist();select($('lesson').value)};
+$('code').oninput=()=>{lines();remember()};$('stdin').oninput=remember;
+$('code').onblur=persist;$('stdin').onblur=persist;
+$('code').onscroll=()=>$('lines').scrollTop=$('code').scrollTop;
+$('code').onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target;el.setRangeText('    ',el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input'))}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('run').click()}};
+function release(){clearTimeout(timer);port?.close();port=null;busy=false;$('run').disabled=false;$('submit').disabled=false;$('lesson').disabled=false;$('stop').hidden=true}
+function stop(message){python?.remove();python=null;release();lastOutput=message;$('output').textContent=message}
+$('stop').onclick=()=>stop('실행을 중지했습니다.');
+function run(submit){
+ if(busy)return;
+ if(submit&&!user){note('제출 기록을 저장하려면 Google로 로그인하세요.');return}
+ const d=draft(),selected=lesson,uid=owner;
+ busy=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;$('output').textContent='파이썬 실행기 준비 중…';
+ const inputs=submit?selected.cases.map(c=>c[0]):[d.stdin];
+ const attempt=pending??crypto.randomUUID();if(submit)pending=attempt;
+ const dispatch=()=>{const channel=new MessageChannel();port=channel.port1;
+ port.onmessage=async({data})=>{clearTimeout(timer);if(data.error){stop('실행기 오류 · '+data.error);return}
+ const rows=data.outputs;
+ lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  기대 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.trimEnd();
+ $('output').textContent=lastOutput||'(출력 없음)';
+ try{if(submit&&user?.id===uid){const results=rows.map(r=>r.ok?r.text.trimEnd():null);
+ const {data:score,error}=await db.rpc('submit_python',{attempt,exercise:selected.id,source:d.code,results,used_hint:assisted});
+ if(error)throw error;pending=null;note('제출 완료 · '+score+'점');persist()}}
+ catch(e){note('제출 저장 실패 · 다시 제출하세요. '+e.message)}
+ finally{release()}};
+ python.contentWindow.postMessage({code:d.code,inputs},'*',[channel.port2]);$('output').textContent='실행 중…'};
+ timer=setTimeout(()=>stop('실행 시간이 초과되었습니다. 코드를 확인하고 다시 실행하세요.'),90000);
+ if(python){dispatch();return}
+ const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.hidden=true;
+ const listen=e=>{if(e.source!==frame.contentWindow||!e.data?.runnerReady)return;window.removeEventListener('message',listen);if(python===frame&&busy)dispatch()};
+ window.addEventListener('message',listen);python=frame;frame.src='./runner.html';document.body.append(frame)
+}
+$('run').onclick=()=>run(false);$('submit').onclick=()=>run(true);
+function post(text){const p=document.createElement('p');p.textContent=text;$('chat').append(p);p.scrollIntoView({block:'nearest'})}
+const modes=phone?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기반','rule'],['외부 API','api']];
+for(const [label,id] of modes)$('mode').add(option(label,id));
+function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중'):m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
+function changeMode(){
+ epoch++;ai?.terminate();ai=null;ready=false;working=false;$('ask').querySelector('button').disabled=false;
+ const m=$('mode').value;locationLabel();showState(m==='api'?'질문 전송 대기':m==='rule'?'문제별 힌트 준비 완료':'실행 환경 확인 중');
+ if(m==='local')detect(epoch)
+}
+async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}if(ticket!==epoch)return;device=gpu?'GPU':'CPU';locationLabel();showState('첫 질문에서 모델을 준비합니다.')}
+function hint(){if(/IndentationError/.test(lastOutput))return '들여쓰기 오류가 난 줄과 바로 위 블록의 공백 수를 비교하세요.';if(/NameError/.test(lastOutput))return '오류에 표시된 이름과 변수를 처음 정의한 줄의 철자를 비교하세요.';return lesson.hint}
+function prepare(prompt,ticket){
+ ai=new Worker('./ai-worker.js',{type:'module'});const current=ai;
+ const fail=()=>{if(ticket!==epoch||current!==ai)return;ai.terminate();ai=null;ready=false;
+ if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(prompt,ticket);return}
+ $('mode').value='rule';changeMode();post(hint());showState('로컬 모델 준비 실패 · 규칙 기반 도움')};
+ ai.onerror=fail;ai.onmessage=({data})=>{if(ticket!==epoch||current!==ai)return;
+ if(data.error){fail();return}if(data.status){showState(data.status);return}
+ if(data.ready){ready=true;showState('답변 생성 중');ai.postMessage({prompt});return}
+ if(data.answer){post(data.answer);working=false;$('ask').querySelector('button').disabled=false;showState('Qwen 준비 완료')}};
+ showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
+}
+async function ask(q){
+ if(working||!q.trim())return;
+ assisted=true;localStorage.setItem(key('hint'),'1');post(q);$('question').value='';
+ const m=$('mode').value,ticket=epoch;
+ const prompt=['문제 '+lesson.task,'코드\n'+$('code').value.slice(0,7000),'실행 결과\n'+lastOutput.slice(-2200),'질문 '+q].join('\n');
+ if(m==='rule'){post(hint());return}
+ working=true;$('ask').querySelector('button').disabled=true;
+ if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('답변 생성 중');ai.postMessage({prompt});return}
+ try{if(!user)throw Error('외부 AI를 사용하려면 Google로 로그인하세요.');
+ showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
+ if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
+ if(ticket===epoch){post(data.answer);$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
+ catch(e){if(ticket===epoch){showState(e.message);$('question').value=q}}
+ finally{if(ticket===epoch){working=false;$('ask').querySelector('button').disabled=false}}
+}
+$('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
+function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
+$('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
+$('auth').onclick=async()=>{try{if(!authReady)throw Error('로그인 연결을 준비하고 있습니다.');if(user){await saving;await db.auth.signOut();location.reload();return}
+ const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}catch(e){note(e.message)}};
+$('home').onclick=async()=>{const list=$('records');list.replaceChildren();$('dashboard').showModal();
+ const add=t=>{const p=document.createElement('p');p.textContent=t;list.append(p)};
+ if(!user)add('로그인하면 기기 간 진도와 점수를 이어갈 수 있습니다.');
+ if(user){const {data,error}=await db.from('current_achievements').select('*').eq('member_id',user.id);if(error)add(error.message);else if(!data.length)add('첫 문제를 제출하면 성취가 기록됩니다.');else for(const r of data){const labels={score:'점수',progress:'진도율',mastery:'숙달도',review:'복습',recommendation:'다음 문제'};const title=id=>lessons.find(l=>l.id===id)?.title||id;add([labels[r.metric],r.item==='python'?'파이썬':title(r.item),title(r.value)].join(' · '))}}
+ for(const l of lessons){const b=document.createElement('button');b.textContent=l.title;b.onclick=()=>{if(busy)return;persist();select(l.id);$('dashboard').close()};list.append(b)}};
+$('close').onclick=()=>$('dashboard').close();
+await select(localStorage.getItem('gap:last:guest'));changeMode();
+try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();user=data.session?.user;authReady=true;
+ if(user){owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
+ let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id)}
+}catch{note('로그인 연결 실패 · 이 기기에서 실습할 수 있습니다.')}
+
