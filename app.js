@@ -123,17 +123,53 @@ $('joinForm').onsubmit=async e=>{
 async function cancelJoin(){sessionStorage.removeItem('school:join-name');if(identity&&!user){await db.auth.signOut();location.reload();return}$('join').close()}
 $('joinCancel').onclick=cancelJoin;$('join').oncancel=e=>{e.preventDefault();cancelJoin()};
 $('auth').onclick=async()=>{try{if(user){await saving;await db.auth.signOut();location.replace(new URL('./',location.href));return}await googleLogin()}catch(e){note(e.message)}};
-$('home').onclick=async()=>{const list=$('records');list.replaceChildren();$('dashboard').showModal();
- const add=t=>{const p=document.createElement('p');p.textContent=t;list.append(p)};
- if(!user)add('로그인하면 기기 간 진도와 점수를 이어갈 수 있습니다.');
- if(user){const {data,error}=await db.from('current_achievements').select('*').eq('member_id',user.id);if(error)add(error.message);else if(!data.length)add('첫 문제를 제출하면 성취가 기록됩니다.');else for(const r of data){const labels={score:'점수',progress:'진도율',mastery:'숙달도',review:'복습',recommendation:'다음 문제'};const title=id=>lessons.find(l=>l.id===id)?.title||id;add([labels[r.metric],r.item==='python'?'파이썬':title(r.item),title(r.value)].join(' · '))}}
- for(const l of lessons){const b=document.createElement('button');b.textContent=l.title;b.onclick=()=>{if(busy)return;persist();select(l.id);$('dashboard').close()};list.append(b)}};
+async function showLearning(){
+ const list=$('records'), panel=$('dashboard');
+ list.replaceChildren();if(!panel.open)panel.showModal();
+ function add(tag,value,parent=list){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+ function practiceButton(id,label){const b=add('button',label);b.onclick=()=>{if(busy)return;persist();select(id);panel.close()}}
+ if(!user){add('p','회원가입 후 내 점수와 진도를 확인할 수 있습니다.');practiceButton(lesson.id,'실습 계속하기');return}
+ const loading=add('p','학습 기록을 불러오는 중…');
+ try{
+ const [state,first]=await Promise.all([
+ db.from('current_achievements').select('metric,item,value').eq('member_id',user.id),
+ db.from('python_submissions').select('id,lesson,score,assisted,created_at').eq('member_id',user.id).order('created_at',{ascending:false}).order('id').range(0,499)
+ ]);
+ if(state.error||first.error)throw state.error||first.error;
+ const attempts=[...first.data];
+ for(let start=500;attempts.length===start;start+=500){
+ const page=await db.from('python_submissions').select('id,lesson,score,assisted,created_at').eq('member_id',user.id).order('created_at',{ascending:false}).order('id').range(start,start+499);
+ if(page.error)throw page.error;attempts.push(...page.data)}
+ loading.remove();
+ const records=state.data,find=(metric,item)=>records.find(r=>r.metric===metric&&r.item===item)?.value;
+ const name=id=>lessons.find(l=>l.id===id)?.title||id;
+ const pct=Number(find('progress','python')??0);
+ add('h3','전체 진도 · '+pct+'%');const bar=add('progress','');bar.max=100;bar.value=pct;bar.setAttribute('aria-label','전체 진도');
+ const completed=new Set(attempts.filter(r=>r.score===100).map(r=>r.lesson)).size;
+ add('p','만점으로 해결한 문제 '+completed+' / '+lessons.length+'개 · 총 제출 '+attempts.length+'회');
+ practiceButton(lesson.id,'이어서 풀기 · '+lesson.title);
+ const next=find('recommendation','python');
+ if(next){add('h3','다음 추천 문제');if(lessons.some(l=>l.id===next))practiceButton(next,name(next));else add('p',String(next))}
+ add('h3','문제별 성적');const table=add('table',''),head=add('tr','',table);
+ for(const t of ['문제','현재 점수','최고점','제출'])add('th',t,head);
+ for(const l of lessons){const history=attempts.filter(x=>x.lesson===l.id);const row=add('tr','',table);
+ const b=add('button',l.title,add('td','',row));b.onclick=()=>{if(busy)return;persist();select(l.id);panel.close()};
+ add('td',find('score',l.id)??'미제출',row);add('td',history.length?Math.max(...history.map(x=>x.score)):'—',row);add('td',history.length+'회',row)}
+ add('h3','개념별 숙달도');const mastery=records.filter(r=>r.metric==='mastery');
+ if(!mastery.length)add('p','첫 제출 후 개념별 숙달도를 표시합니다.');for(const r of mastery)add('p',r.item+' · '+r.value+'%');
+ add('h3','복습');const reviews=records.filter(r=>r.metric==='review');
+ if(!reviews.length)add('p','아직 복습 기록이 없습니다.');for(const r of reviews)add('p',name(r.item)+' · '+r.value);
+ const details=add('details','');add('summary','제출 이력 ('+attempts.length+'회)',details);
+ for(const r of attempts)add('p',new Date(r.created_at).toLocaleString('ko-KR')+' · '+name(r.lesson)+' · '+r.score+'점'+(r.assisted?' · 도움 사용':''),details);
+ }catch(err){loading.textContent='학습 기록 조회 실패 · '+err.message}
+}
+$('home').onclick=showLearning;
 $('close').onclick=()=>$('dashboard').close();
 await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data)user=identity;else showJoin()}
  if(user){$('signup').hidden=true;owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
  if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/')}
- let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id)}
+ let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}
 }catch{note('로그인 연결 실패 · 이 기기에서 실습할 수 있습니다.')}
 
