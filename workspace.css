@@ -6,3 +6,28 @@ body #practice>#helpDrawer{display:block;position:static;width:auto;z-index:auto
 body #practice.help-folded{grid-template-columns:minmax(0,32fr) minmax(0,68fr) 48px}#practice.help-folded>#helpDrawer{padding:8px}#practice.help-folded #helpDrawer>:not(#expand){display:none}#practice #expand:not([hidden]){display:block}
 .school-header .header-account>button:not(.gear-button){padding:6px 10px;background:transparent;border:1px solid #ae8b31;border-radius:6px}
 @media(max-width:759px){body #practice:not([hidden]),body #practice.help-folded{grid-template-columns:minmax(0,1fr)}#practice .brief #unit{margin-top:12px}#practice .editor{min-height:260px}#practice>#helpDrawer{border-left:0;border-top:1px solid #d8cdb9}#practice .inline-note{margin-top:10px}.school-header:has(#homeDash){gap:3px;padding-right:2px}.school-header #homeDash,.school-header #auth{padding:4px;font-size:12px}.school-header .account-name{max-width:4em}}
+
+.school-header:has(.profile-switch){overflow:visible;z-index:30}
+.school-header .header-account:has(.profile-switch){display:flex;align-items:center;gap:12px}
+.school-header .header-account>#homeDash{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;background:#26231e;color:white;border:0;border-radius:9px;font-size:14px;font-weight:700}
+#homeDash svg,.profile-actions svg{width:17px;height:17px}
+.school-header #homeDash span{display:inline;color:inherit}
+.profile-switch{position:relative;color:#282317}
+.profile-switch summary{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 4px;cursor:pointer;list-style:none}
+.profile-switch summary::-webkit-details-marker{display:none}
+.profile-switch summary>svg{width:14px;height:14px}
+.profile-switch[open] summary>svg{transform:rotate(180deg)}
+.school-header .profile-switch .account-identity:not([hidden]){display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+.school-header .profile-switch .account-name{font-size:15px;font-weight:750;line-height:1.2}
+.school-header .profile-switch .account-kind{display:block;font-size:12px;line-height:1.2;font-weight:500;color:#53431e;border:0;background:transparent;padding:0}
+.profile-actions{position:absolute;right:0;top:calc(100% + 5px);z-index:35;min-width:144px;padding:5px;border:1px solid #ddd3bb;border-radius:10px;background:#fffdf8;box-shadow:0 6px 20px #36280825}
+.school-header .profile-actions>:is(button,a):not([hidden]){display:flex;align-items:center;gap:9px;width:100%;padding:10px;color:#27241e;background:transparent;border:0;border-radius:6px;font:inherit;font-size:14px;text-decoration:none}
+.school-header .profile-actions>:hover,.profile-switch summary:hover,.school-header #personalSettings:hover{background:#f3c534;border-radius:8px}
+.school-header #personalSettings{display:grid;place-items:center;width:44px;height:44px;padding:0;background:transparent;border:0}
+.school-header #personalSettings svg{width:21px;height:21px}
+.school-header :is(button,summary,a):focus-visible{outline:2px solid #3f3219;outline-offset:2px}
+@media(max-width:759px){
+  .school-header .header-account:has(.profile-switch){gap:3px}
+  .school-header .header-account>#homeDash{justify-content:center;width:36px;padding:0}
+  .school-header #homeDash span{display:none}
+}

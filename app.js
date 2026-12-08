@@ -199,7 +199,7 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?screen=login-5');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ if(!user){location.replace('./?screen=login-5');}else{owner=user.id;const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
  document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);adminMode=!!admin;
  const {data:profile,error:profileError}=await db.from('school_members').select('course,member_kind').eq('user_id',user.id).single();if(profileError)throw profileError;memberProfile=profile;
@@ -211,3 +211,16 @@ try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49
  studioReady=true;await applyRoute()}
 }catch{location.replace('./?screen=login-5')}
 
+
+const profileMenu = document.querySelector('.profile-switch');
+if (profileMenu) {
+  document.addEventListener('click', event => {
+    if (!profileMenu.contains(event.target)) profileMenu.open = false;
+  });
+  profileMenu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      profileMenu.open = false;
+      profileMenu.querySelector('summary').focus();
+    }
+  });
+}

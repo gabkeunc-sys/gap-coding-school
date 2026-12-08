@@ -22,7 +22,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
   form.elements.password.value='';
-  location.replace('./practice.html?v=workspace5#/practice')
+  location.replace('./practice.html?v=account6#/practice')
  }catch(error){status.textContent=error.message}
  finally{button.disabled=false}
 };
