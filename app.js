@@ -98,33 +98,18 @@ async function ask(q){
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
-let registration=false;
-function openAccountForm(signup){
- registration=signup;
- $('joinForm').reset();
- $('joinTitle').textContent=signup?'회원가입':'로그인';
- $('joinNameRow').hidden=!signup;
- $('joinName').required=signup;
- $('password').autocomplete=signup?'new-password':'current-password';
- $('password').minLength=signup?8:1;
- $('joinGo').textContent=signup?'회원가입':'로그인';
- $('joinInfo').textContent='';
- $('join').showModal();
- $('username').focus();
-}
-$('signup').onclick=()=>openAccountForm(true);
-$('joinCancel').onclick=()=>$('join').close();
-$('joinForm').onsubmit=async e=>{
+for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{
  e.preventDefault();
- if(!authReady){$('joinInfo').textContent='인증 연결을 준비하고 있습니다.';return}
- const id=$('username').value.trim().toLowerCase();
- const password=$('password').value;
+ const status=form.querySelector('[role=status]'),button=form.querySelector('button');
+ if(!authReady){status.textContent='인증 연결을 준비 중입니다. 잠시 후 다시 시도하세요.';return}
+ const registration=form.id==='registerForm',id=form.elements.username.value.trim().toLowerCase(),password=form.elements.password.value;
+ status.textContent='';
  const email=id+'@accounts.gapcoding.invalid';
- $('joinGo').disabled=true;
+ button.disabled=true;
  try{
   if(registration&&id==='admin')throw Error('이미 사용 중인 아이디입니다.');
   const result=registration
-   ?await db.auth.signUp({email,password,options:{data:{full_name:$('joinName').value.trim()}}})
+   ?await db.auth.signUp({email,password,options:{data:{full_name:form.elements.fullName.value.trim()}}})
    :await db.auth.signInWithPassword({email,password});
   if(result.error){
    const code=result.error.code;
@@ -134,12 +119,12 @@ $('joinForm').onsubmit=async e=>{
    throw result.error
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
-  $('password').value='';
+  form.elements.password.value='';
   location.replace(new URL('./',location.href))
- }catch(error){$('joinInfo').textContent=error.message}
- finally{$('joinGo').disabled=false}
+ }catch(error){status.textContent=error.message}
+ finally{button.disabled=false}
 };
-$('auth').onclick=async()=>{if(!user){openAccountForm(false);return}await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace(new URL('./',location.href))};
+$('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace(new URL('./',location.href))};
 async function showLearning(){
  const list=$('records'), panel=$('dashboard');
  list.replaceChildren();if(!panel.open)panel.showModal();
@@ -185,9 +170,9 @@ $('close').onclick=()=>$('dashboard').close();
 await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
- if(!user&&new URLSearchParams(location.search).has('login'))openAccountForm(false);
- if(user){$('signup').hidden=true;owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
- if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/')}
+
+ if(user){owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
+ if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/')}else document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);if(!admin)await showLearning()}
-}catch{note('로그인 연결 실패 · 이 기기에서 실습할 수 있습니다.')}
+}catch{for(const status of document.querySelectorAll('#entry [role=status]'))status.textContent='인증 서버 연결에 실패했습니다. 페이지를 새로고침하세요.'}
 
