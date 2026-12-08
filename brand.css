@@ -1,0 +1,4 @@
+header .gap-brand{display:inline-flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
+header .gap-brand img{display:block;width:42px;height:42px;object-fit:contain}
+header .gap-brand b{display:inline-block;padding:7px 12px;border-radius:999px;background:#bd202b;color:#fff;font:800 15px/1.1 system-ui,sans-serif;letter-spacing:.035em}
+@media(max-width:600px){header .gap-brand img{width:34px;height:34px}header .gap-brand b{font-size:13px;padding:6px 9px}}
