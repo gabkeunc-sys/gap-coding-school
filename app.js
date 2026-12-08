@@ -1,3 +1,5 @@
+import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js';
+import {similarities} from './tutor-search.js';
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=2';
@@ -8,6 +10,7 @@ const lessons=await fetch('./lessons.json').then(r=>r.json());
 const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
 let db,user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
 let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
+let lastRun = null, activeHelp = null;
 const key=(part,id=lesson.id)=>'gap-school:'+owner+':'+id+':'+part;
 const note=text=>$('saveState').textContent=text;
 const showState=text=>$('state').textContent=text;
@@ -19,6 +22,8 @@ function remember(){const d={...draft(),at:new Date().toISOString()};localStorag
 function persist(){const d=remember();if(!user)return;const row={member_id:user.id,lesson:lesson.id,code:d.code,stdin:d.stdin,updated_at:d.at};
 saving=saving.catch(()=>{}).then(async()=>{const {error}=await db.from('python_drafts').upsert(row);if(owner===row.member_id&&lesson.id===row.lesson)note(error?'이 기기에 저장됨 · 연결 후 다시 저장하세요.':'개인 기록에 저장됨')})}
 async function select(id){
+ if (activeHelp) changeMode();
+ lastRun=null;
  const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
  showNotes();$('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
  $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
@@ -39,6 +44,7 @@ function stop(message){python?.remove();python=null;release();lastOutput=message
 $('stop').onclick=()=>stop('실행을 중지했습니다.');
 function run(submit){
  if(busy)return;
+ lastRun=null;
  if(submit&&!user){note('제출 기록을 저장하려면 로그인하세요.');return}
  const d=draft(),selected=lesson,uid=owner;
  busy=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;$('output').textContent='파이썬 실행기 준비 중…';
@@ -48,6 +54,7 @@ function run(submit){
  port.onmessage=async({data})=>{clearTimeout(timer);if(data.error){stop('실행기 오류 · '+data.error);return}
  const rows=data.outputs;
  lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  기대 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.trimEnd();
+ lastRun={lesson:selected.id, ...d, submitted:submit, ok:rows[0].ok, output:lastOutput};
  $('output').textContent=lastOutput||'(출력 없음)';
  try{if(submit&&user?.id===uid){const results=rows.map(r=>r.ok?r.text.trimEnd():null);
  const {data:score,error}=await db.rpc('submit_python',{attempt,exercise:selected.id,source:d.code,results,used_hint:assisted});
@@ -67,7 +74,7 @@ const modes=phone?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기�
 for(const [label,id] of modes)$('mode').add(option(label,id));
 function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중'):m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
 function changeMode(){
- epoch++;ai?.terminate();ai=null;ready=false;working=false;$('ask').querySelector('button').disabled=false;
+ activeHelp=null;epoch++;ai?.terminate();ai=null;ready=false;working=false;$('ask').querySelector('button').disabled=false;
  const m=$('mode').value;
  $('modelControls').hidden=m!=='local';$('download').disabled=true;$('meter').hidden=true;$('fileState').textContent='';$('download').textContent='모델 다운로드';
  if(m==='local')device='';
@@ -79,35 +86,60 @@ async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requ
  const saved=[...cached].some(file=>/\.onnx(?:_data)?$/.test(file));
  showState(saved?'미로딩 · 저장된 모델 파일 있음':'미로딩 · 모델 준비 전');
  $('download').textContent=saved?'저장된 모델 불러오기':'모델 다운로드';$('download').disabled=false}
-function hint(){if(/IndentationError/.test(lastOutput))return '들여쓰기 오류가 난 줄과 바로 위 블록의 공백 수를 비교하세요.';if(/NameError/.test(lastOutput))return '오류에 표시된 이름과 변수를 처음 정의한 줄의 철자를 비교하세요.';return lesson.hint}
 function prepare(prompt,ticket){
  $('download').disabled=true;$('download').textContent='모델 준비 중';$('meter').hidden=false;$('meter').removeAttribute('value');$('fileState').textContent='';
- ai=new Worker('./ai-worker.js?v=studio',{type:'module'});const current=ai;
+ ai=new Worker('./ai-worker.js?v=rag1',{type:'module'});const current=ai;
  const fail=()=>{if(ticket!==epoch||current!==ai)return;ai.terminate();ai=null;ready=false;
- if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(prompt,ticket);return}
- $('mode').value='rule';changeMode();if(prompt)post(hint());showState('모델 로딩 실패 · 규칙 기반 도움 사용 중')};
+ const pendingHelp=activeHelp;
+ if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(pendingHelp?.prompt || '',ticket);return}
+ $('mode').value='rule';changeMode();if(pendingHelp)displayHelp(pendingHelp,'');showState('모델 로딩 실패 · 규칙 기반 도움 사용 중')};
  ai.onerror=fail;ai.onmessage=({data})=>{if(ticket!==epoch||current!==ai)return;
  if(data.error){fail();return}if(data.status){showState(data.status);$('fileState').textContent=data.file?[data.file,data.percent==null?'':data.percent+'%'].filter(Boolean).join(' · '):'';
  if(data.percent==null)$('meter').removeAttribute('value');else $('meter').value=data.percent;return}
  if(data.ready){ready=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
  if(prompt){showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt})}
  else{working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}return}
- if(data.answer){post(data.answer);working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}};
+ if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
+}
+function displayHelp(help, answer) {
+ const valid = usefulAnswer(answer, help.prompt, help.q);
+ let fallback = help.notes[0].body + ' ' + help.notes[0].hint;
+ if (help.evidence.includes('IndentationError')) fallback = '오류가 난 줄과 바로 위 블록의 들여쓰기 깊이를 비교하세요. ' + fallback;
+ if (help.evidence.includes('NameError')) fallback = '오류에 표시된 변수 이름과 정의한 이름을 비교하세요. ' + fallback;
+ const body = valid ? answer.trim() : fallback;
+ post([help.evidence, body, '근거 · ' + help.method + ' · ' + help.notes.map(n => n.heading).join(', ')].join('\n\n'));
 }
 async function ask(q){
  if(working||!q.trim())return;
+ const current=lesson, snapshot=draft(), m=$('mode').value, ticket=epoch;
+ const evidence=runEvidence(current,snapshot,lastRun);
+ working=true;activeHelp={q};$('ask').querySelector('button').disabled=true;
  assisted=true;localStorage.setItem(key('hint'),'1');post(q);$('question').value='';
- const m=$('mode').value,ticket=epoch;
- const prompt=['문제 '+lesson.task,'코드\n'+$('code').value.slice(0,7000),'실행 결과\n'+lastOutput.slice(-2200),'질문 '+q].join('\n');
- if(m==='rule'){post(hint());return}
- working=true;$('ask').querySelector('button').disabled=true;
+ const corpus=notesFor(lessons,noteContent);
+ const query=[q,current.unit,current.title,snapshot.code.slice(0,400)].join(' ');
+ let scores=[];
+ if(!phone && m!=='rule'){
+   showState('강의노트 의미 검색 중 · 첫 사용 시 임베딩 모델 준비');
+   scores=await similarities(corpus.map(n=>n.text),query);
+ }
+ if(ticket!==epoch || lesson!==current)return;
+ const notes=rankNotes(corpus,query,current.id,scores);
+ const method=scores.length?'의미 검색':'단원·키워드 검색';
+ const prompt=[
+   '질문에 한국어로 답하세요. 질문을 반복하지 말고 이유와 다음 시도 한 가지를 설명하세요.',
+   '문제: '+current.task,'작성 코드: '+snapshot.code.slice(0,3500),
+   '확인한 실행 사실: '+evidence,'참고 강의노트: '+notes.map(n=>n.body+'\n'+n.example).join('\n'),
+   '질문: '+q
+ ].join('\n');
+ activeHelp={q,prompt,notes,method,evidence};
+ if(m==='rule'){displayHelp(activeHelp,'');activeHelp=null;working=false;$('ask').querySelector('button').disabled=false;return}
  if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt});return}
  try{if(!user)throw Error('외부 AI를 사용하려면 로그인하세요.');
  showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
  if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
- if(ticket===epoch){post(data.answer);$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
- catch(e){if(ticket===epoch){showState(e.message);$('question').value=q}}
+ if(ticket===epoch){displayHelp(activeHelp,data.answer);activeHelp=null;$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
+ catch(e){if(ticket===epoch){if(activeHelp)displayHelp(activeHelp,'');activeHelp=null;showState(e.message);$('question').value=q}}
  finally{if(ticket===epoch){working=false;$('ask').querySelector('button').disabled=false}}
 }
 $('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;working=true;$('ask').querySelector('button').disabled=true;prepare(null,epoch)};

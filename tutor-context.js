@@ -1,0 +1,47 @@
+const words = text => new Set(text.toLowerCase().match(/[a-z_][a-z_0-9]*|[가-힣]{2,}/g) || []);
+
+export function notesFor(lessons, content) {
+  return lessons.map(({id, unit, title, hint}) => {
+    const [heading, body, example] = content[id];
+    return {id, heading, body, example, hint, text: [unit, title, heading, body, example].join('\n')};
+  });
+}
+
+export function rankNotes(notes, query, currentId, similarities = []) {
+  const terms = words(query);
+  return notes.map((note, index) => {
+    const tokens = words(note.text);
+    const matches = [...terms].filter(term => tokens.has(term)).length;
+    const lexical = matches / Math.max(1, Math.sqrt(terms.size * tokens.size));
+    const score = (similarities[index] || 0) + lexical + (note.id === currentId ? 0.17 : 0);
+    return {note, score};
+  }).sort((a, b) => b.score - a.score).slice(0, 2)
+    .filter((hit, index, hits) => index === 0 || hit.score >= Math.max(0.25, hits[0].score * 0.78))
+    .map(hit => hit.note);
+}
+
+export function runEvidence(lesson, draft, run) {
+  if (!run || run.lesson !== lesson.id || run.code !== draft.code || run.stdin !== draft.stdin)
+    return '현재 코드와 입력에 대한 실행 기록이 없습니다. 실행 버튼을 눌러 출력을 확인하세요.';
+  if (run.submitted) return '제출 시 검사한 결과\n' + run.output.slice(0, 1200);
+  const quote = value => JSON.stringify(value.slice(0, 240));
+  const sample = lesson.cases.find(([input]) => input === draft.stdin);
+  const parts = ['입력 ' + quote(draft.stdin) + '에서 ' + (run.ok ? '실제 출력은 ' : '실행 오류는 ') + quote(run.output) + '입니다.'];
+  if (sample && run.ok) parts.push('이 입력의 기대 출력은 ' + quote(sample[1]) + '입니다. ' + (run.output === sample[1] ? '두 출력이 일치합니다.' : '두 출력이 다릅니다.'));
+  if (run.ok && /^\s*(?:import re\s*\n)?\s*(\w+)\s*=\s*input\(\)\s*\n\s*print\(\s*\1\s*\)\s*$/.test(draft.code))
+    parts.push('input()으로 읽은 문자열을 print()에 그대로 전달해 입력 문장 전체가 출력됩니다.');
+  return parts.join(' ');
+}
+
+export function assistantText(generated) {
+  if (typeof generated === 'string') return generated.trim();
+  const message = Array.isArray(generated) ? generated.at(-1) : null;
+  return message?.role === 'assistant' && typeof message.content === 'string' ? message.content.trim() : '';
+}
+
+export function usefulAnswer(answer, prompt, question) {
+  const clean = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  if (!answer || !clean(answer)) return false;
+  return !clean(prompt).includes(clean(answer)) && !clean(answer).includes(clean(question))
+    && !/(?:^|\n)\s*(?:질문|실행 결과|코드|user|system)\s*[:：]/i.test(answer);
+}

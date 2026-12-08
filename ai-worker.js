@@ -1,3 +1,4 @@
+import {assistantText} from './tutor-context.js';
 import {cachedModelFiles} from './model-cache.js';
 import {config} from './config.js';
 let generate;
@@ -40,6 +41,6 @@ self.onmessage=async({data})=>{
   }
   const result=await generate([{role:'system',content:data.task==='dashboard'?'한국어로 학습 차트를 설명한다. 주어진 집계값만 사용한다. 기록이 없으면 미측정이라고 쓰고 첫 실습 제출을 안내한다.': '한국어로 파이썬을 가르칩니다. 실제 코드와 출력을 근거로 간결한 힌트를 주세요.'},{role:'user',content:data.prompt}],{max_new_tokens:160,do_sample:false,return_full_text:false});
   const answer=result[0].generated_text;
-  postMessage({answer:typeof answer==='string'?answer:answer.at(-1).content});
+  postMessage({answer:assistantText(answer)});
  }catch(e){postMessage({error:e.message||String(e)})}
 };
