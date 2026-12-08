@@ -62,21 +62,34 @@ export function renderInsights(db,lessons,attempts,records,start=weekStart()){
 }
 async function generateLocal(prompt,device,ticket){
  return new Promise((resolve,reject)=>{
-  const w=new Worker(new URL('./ai-worker.js?v=dashboard3',import.meta.url),{type:'module'});worker=w;
+  const w=new Worker(new URL('./ai-worker.js?v=insight4',import.meta.url),{type:'module'});worker=w;
   const finish=(fn,value)=>{w.terminate();if(worker===w)worker=null;fn(value)};
   w.onerror=()=>finish(reject,new Error('모델 실행에 실패했습니다.'));
   w.onmessage=({data})=>{if(ticket!==revision)return;
    if(data.error)return finish(reject,new Error('모델을 불러오거나 해설을 생성하지 못했습니다.'));
    if(data.status)$('explainStatus').textContent='로컬 '+device+' · '+data.status+(data.percent==null?'':' '+data.percent+'%');
    if(data.ready){$('explainStatus').textContent='로컬 '+device+' · 차트 해설 생성 중';w.postMessage({prompt,task:'dashboard'})}
-   if(typeof data.answer==='string')finish(resolve,data.answer);
+   if(Number.isInteger(data.choice))finish(resolve,data.choice);
   };
   w.postMessage({prepare:true,device});
  });
 }
 async function explain(db){
  const ticket=revision,button=$('explainCharts');button.disabled=true;$('explainText').textContent='';
- const prompt='차트 집계값: '+JSON.stringify(aggregates)+'\n점수 구간 순서는 60점 미만, 60~79점, 80~99점, 100점이다. 관찰한 사실과 다음 학습 행동을 짧게 한국어로 설명하라. 제출 0건은 점수 0점이 아니다.';
+ const counts=aggregates.일별제출,total=counts.reduce((a,b)=>a+b,0);
+ const ranked=Object.entries(aggregates.문제별평균).sort((a,b)=>a[1]-b[1]);
+ const concepts=Object.entries(aggregates.개념별숙달도).sort((a,b)=>a[1]-b[1]);
+ const focus=ranked[0]?.[0];
+ const facts=['최근 7일간 제출 '+total+'건 중 100점 제출은 '+aggregates.점수구간별건수[3]+'건입니다.'];
+ if(focus)facts.push('차트에 표시된 문제 중 「'+focus+'」의 평균은 '+ranked[0][1]+'점입니다.');
+ if(concepts.length)facts.push('측정된 개념 중 「'+concepts[0][0]+'」의 평균 숙달도는 '+concepts[0][1]+'%입니다.');
+ else facts.push('개념 숙달도는 아직 측정되지 않았습니다.');
+ const choices=total?[
+  focus?'「'+focus+'」의 예시 입력을 손으로 계산하고, 코드의 중간값과 비교해 보세요.':'최근 제출의 입력과 출력을 비교해 보세요.',
+  concepts.length?'「'+concepts[0][0]+'」 개념을 사용한 코드를 한 줄씩 설명한 다음 같은 문제를 다시 풀어 보세요.':'문제에 사용한 개념을 한 문장으로 정리해 보세요.',
+  '최근 문제를 힌트 없이 다시 풀고 새 제출 점수를 이전 결과와 비교해 보세요.'
+ ]:['첫 문제를 실행하고 결과를 제출해 학습 기록을 시작하세요.','입출력 예시로 풀이를 점검한 뒤 첫 답안을 제출해 보세요.','익숙한 문제부터 한 번 제출해 이후 연습과 비교할 기준을 만들어 보세요.'];
+ const prompt=facts.join(' ')+'\n다음 학습 행동 중 우선할 하나를 고르세요.\n'+choices.map((v,i)=>'ABC'[i]+'. '+v).join('\n');
  try{
   let answer;
   if(phone){
@@ -88,7 +101,8 @@ async function explain(db){
    $('explainStatus').textContent='로컬 모델 준비 중';
    let gpu=false;try{gpu=!!(await navigator.gpu?.requestAdapter())}catch{}
    if(ticket!==revision)return;
-   try{answer=await generateLocal(prompt,gpu?'GPU':'CPU',ticket)}catch(e){if(!gpu||ticket!==revision)throw e;answer=await generateLocal(prompt,'CPU',ticket)}
+   let choice;try{choice=await generateLocal(prompt,gpu?'GPU':'CPU',ticket)}catch(e){if(!gpu||ticket!==revision)throw e;choice=await generateLocal(prompt,'CPU',ticket)}
+   answer=facts.join(' ')+'\n\nQwen 추천 · '+choices[choice];
   }
   if(ticket!==revision)return;
   if(!answer?.trim())throw Error('빈 응답입니다. 다시 생성하세요.');

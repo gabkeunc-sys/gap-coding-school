@@ -1,4 +1,4 @@
-import {renderInsights,resetInsights} from './insights.js';
+import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
