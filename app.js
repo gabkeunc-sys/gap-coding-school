@@ -98,8 +98,31 @@ async function ask(q){
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 function toggle(closed){document.querySelector('main').classList.toggle('closed',closed);$('expand').hidden=!closed}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
-$('auth').onclick=async()=>{try{if(!authReady)throw Error('로그인 연결을 준비하고 있습니다.');if(user){await saving;await db.auth.signOut();location.reload();return}
- const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname}});if(error)throw error}catch(e){note(e.message)}};
+let identity=null;
+async function googleLogin(){
+ if(!authReady)throw Error('로그인 연결을 준비하고 있습니다.');
+ const {error}=await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:new URL('./',location.href).href}});
+ if(error)throw error;
+}
+function showJoin(){
+ $('joinName').value=sessionStorage.getItem('school:join-name')||identity?.user_metadata?.full_name||'';
+ $('joinInfo').textContent=identity?'Google 인증이 완료되었습니다. 이름을 확인하고 가입을 완료하세요.':'학습 기록에 표시할 이름을 입력하세요.';
+ $('joinGo').textContent=identity?'회원가입 완료':'Google로 인증하고 가입';
+ $('join').showModal();
+}
+$('signup').onclick=showJoin;
+$('joinForm').onsubmit=async e=>{
+ e.preventDefault();const name=$('joinName').value.trim();if(!name)return;
+ $('joinGo').disabled=true;
+ try{
+ if(!identity){sessionStorage.setItem('school:join-name',name);await googleLogin();return}
+ const {error}=await db.rpc('join_school',{display_name:name});if(error)throw error;
+ sessionStorage.removeItem('school:join-name');location.replace(new URL('./',location.href))
+ }catch(error){$('joinInfo').textContent=error.message}finally{$('joinGo').disabled=false}
+};
+async function cancelJoin(){sessionStorage.removeItem('school:join-name');if(identity&&!user){await db.auth.signOut();location.reload();return}$('join').close()}
+$('joinCancel').onclick=cancelJoin;$('join').oncancel=e=>{e.preventDefault();cancelJoin()};
+$('auth').onclick=async()=>{try{if(user){await saving;await db.auth.signOut();location.replace(new URL('./',location.href));return}await googleLogin()}catch(e){note(e.message)}};
 $('home').onclick=async()=>{const list=$('records');list.replaceChildren();$('dashboard').showModal();
  const add=t=>{const p=document.createElement('p');p.textContent=t;list.append(p)};
  if(!user)add('로그인하면 기기 간 진도와 점수를 이어갈 수 있습니다.');
@@ -107,8 +130,10 @@ $('home').onclick=async()=>{const list=$('records');list.replaceChildren();$('da
  for(const l of lessons){const b=document.createElement('button');b.textContent=l.title;b.onclick=()=>{if(busy)return;persist();select(l.id);$('dashboard').close()};list.append(b)}};
 $('close').onclick=()=>$('dashboard').close();
 await select(localStorage.getItem('gap:last:guest'));changeMode();
-try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();user=data.session?.user;authReady=true;
- if(user){owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
+try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();identity=data.session?.user;authReady=true;
+ if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data)user=identity;else showJoin()}
+ if(user){$('signup').hidden=true;owner=user.id;$('auth').textContent='로그아웃';const {data:admin}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();$('admin').hidden=!admin;
+ if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/')}
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id)}
 }catch{note('로그인 연결 실패 · 이 기기에서 실습할 수 있습니다.')}
 
