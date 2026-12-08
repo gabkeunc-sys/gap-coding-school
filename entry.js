@@ -1,4 +1,3 @@
-import {prepareIntro,enterSchool} from './intro.js?v=studio';
 import {config} from './config.js';
 let db,authReady=false;
 for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{
@@ -9,7 +8,6 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
  status.textContent='';
  const email=id+'@accounts.gapcoding.invalid';
  button.disabled=true;
- prepareIntro();
  try{
   if(registration&&id==='admin')throw Error('이미 사용 중인 아이디입니다.');
   const result=registration
@@ -24,7 +22,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
   form.elements.password.value='';
-  await enterSchool(db,result.data.session.user)
+  location.replace('./practice.html?v=workspace5#/practice')
  }catch(error){status.textContent=error.message}
  finally{button.disabled=false}
 };

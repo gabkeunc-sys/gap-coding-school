@@ -20,7 +20,7 @@ function persist(){const d=remember();if(!user)return;const row={member_id:user.
 saving=saving.catch(()=>{}).then(async()=>{const {error}=await db.from('python_drafts').upsert(row);if(owner===row.member_id&&lesson.id===row.lesson)note(error?'이 기기에 저장됨 · 연결 후 다시 저장하세요.':'개인 기록에 저장됨')})}
 async function select(id){
  const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
- $('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
+ showNotes();$('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
  $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
  const local=JSON.parse(localStorage.getItem(key('draft'))||'null');setCode(local?.code??selected.starter);$('stdin').value=local?.stdin??selected.cases[0][0];
  lastOutput='';$('output').textContent='실행 버튼을 누르면 결과가 표시됩니다.';assisted=!!localStorage.getItem(key('hint'));pending=null;$('chat').replaceChildren();note(user?'개인 학습 기록':'이 기기에 자동 저장');
@@ -112,9 +112,9 @@ async function ask(q){
 }
 $('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;working=true;$('ask').querySelector('button').disabled=true;prepare(null,epoch)};
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
-function toggle(closed){$('helpDrawer').hidden=closed;document.body.classList.toggle('drawer-open',!closed);document.querySelector('[data-route="ask"]').setAttribute('aria-pressed',String(!closed));$('expand').hidden=true}
+function toggle(closed){$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
-$('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-3')};
+$('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-5')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
 async function showLearning(){
@@ -161,53 +161,53 @@ async function showLearning(){
 const noteContent={"range":["반복 범위","range(start, stop)은 start부터 stop 바로 앞까지의 정수를 차례로 만듭니다. 합계를 반복문 밖에서 초기화하면 이전 회차의 값이 누적됩니다.","for i in range(2, 5):\n    print(i)"],"quantity":["입력과 정수 연산","input()은 문자열을 반환합니다. 수량 계산 전 int()로 변환하고, 곱셈 결과를 print()로 출력합니다.","price = int(\"12\")\nprint(price * 2)"],"label":["문자열 정규화","strip()은 양끝 공백을 없애고 upper()는 영문자를 대문자로 바꿉니다. 두 메서드는 새 문자열을 반환합니다.","code = \"  ab-7 \"\nprint(code.strip().upper())"],"threshold":["조건 분기","if 조건이 참이면 첫 블록이 실행됩니다. 기준값과 정확히 같은 입력을 넣어 경계 조건을 점검하세요.","weight = 3\nif weight >= 3:\n    print(\"대형\")"],"even":["나머지와 필터링","나머지 연산자 %로 배수를 판별합니다. 반복문 안에서 조건을 통과한 값만 합계에 더합니다.","for x in [3, 4, 6]:\n    if x % 3 == 0:\n        print(x)"],"function":["함수와 반환값","def로 계산에 이름을 붙입니다. return이 돌려준 값은 호출한 곳에서 다른 계산에 사용할 수 있습니다.","def twice(value):\n    return value * 2"],"list":["리스트 탐색","공백으로 구분한 입력은 split()으로 나눈 뒤 정수로 변환합니다. 숫자 목록에서는 max()로 가장 큰 값을 찾을 수 있습니다.","values = [2, 11, 5]\nprint(max(values))"],"dict":["키와 값","딕셔너리는 키마다 값을 보관합니다. get(key, 0)은 처음 등장한 키의 초기값을 지정할 때 유용합니다.","count = {}\ncount[\"A\"] = count.get(\"A\", 0) + 1"],"error":["예외 처리","정수로 읽을 수 없는 문자열을 int()에 전달하면 ValueError가 발생합니다. 처리할 예외를 except에 지정합니다.","try:\n    n = int(\"A\")\nexcept ValueError:\n    print(\"숫자가 필요합니다\")"],"file":["파일 읽기와 쓰기","with open(...) 블록이 끝나면 파일이 닫힙니다. 저장 후 다시 읽을 때는 읽기 모드로 새로 엽니다.","with open(\"memo.txt\", \"w\") as f:\n    f.write(\"hello\")"],"class":["객체의 상태","인스턴스의 속성은 self에 저장합니다. 메서드 안에서 속성을 읽거나 변경할 수 있습니다.","class Box:\n    def __init__(self, size):\n        self.size = size"],"regex":["패턴 검색","re.search()는 문자열에서 패턴과 일치하는 첫 구간을 찾습니다. 결과가 있을 때 group()으로 일치한 문자열을 꺼냅니다.","import re\nm = re.search(r\"[0-9]+\", \"A42\")\nif m:\n    print(m.group())"]};
 function go(to){if(location.hash==='#/'+to)applyRoute();else location.hash='/'+to}
 function showNotes(){
- const host=$('extraContent');host.replaceChildren();host.className='lesson-notes';
- const label=document.createElement('label');label.textContent='강의 주제 ';const picker=document.createElement('select');picker.setAttribute('aria-label','강의 주제');label.append(picker);host.append(label);
- for(const l of lessons)picker.add(new Option(l.unit+' · '+l.title,l.id));picker.value=lesson.id;
- picker.onchange=async()=>{if(busy){picker.value=lesson.id;return}persist();await select(picker.value);showNotes()};
- const [heading,body,code]=noteContent[lesson.id];
- const add=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;host.append(n);return n};
- if(assignedPrefs.goal)add('p','과정 목표 · '+assignedPrefs.goal);
- add('h2',heading);add('p',body);add('pre',code);add('h3','연결 실습 · '+lesson.title);add('p',lesson.task);
- add('button','이 문제 실습하기').onclick=()=>go('practice');
+ const [title,body,example]=noteContent[lesson.id];$('noteHeading').textContent=title;$('noteBody').textContent=body;$('noteExample').textContent=example;
+}
+function focusPanel(target){
+ if(target==='ask')toggle(false);
+ const el=$(target==='ask'?'question':target==='notes'?'lesson':'code');
+ if(target==='notes')document.querySelector('.inline-note').open=true;
+ el.focus({preventScroll:true});
+ if(matchMedia('(max-width:759px)').matches)el.scrollIntoView({block:'nearest'});
 }
 async function applyRoute(){
  if(!studioReady)return;
  let wanted=location.hash.slice(2);
  const teacher=memberProfile.member_kind==='professor'&&!adminMode;
- const initial=adminMode?'practice':teacher?'analysis':'dashboard';
- if(wanted==='ask'){wanted='practice';history.replaceState(null,'','#/practice');toggle(false)}
- if(!['notes','practice','exams','grades','dashboard',...(teacher?['course','analysis','manage-exams']:[])].includes(wanted)){wanted=initial;history.replaceState(null,'','#/'+wanted)}
+ const initial='practice';
+
+ if(!['notes','practice','ask','exams','grades','dashboard',...(teacher?['course','analysis','manage-exams']:[])].includes(wanted)){wanted=initial;history.replaceState(null,'','#/'+wanted)}
+ const work=['notes','practice','ask'].includes(wanted),wasWork=['notes','practice','ask'].includes(currentView);
  const chartArea=document.querySelector('.insight-board');if(chartArea.parentElement!==$('dashboard'))$('dashboard').insertBefore(chartArea,$('records'));
- currentView=wanted;closeLearning();
+ currentView=wanted;if(!work||!wasWork)closeLearning();
  const learning=['grades','dashboard'].includes(wanted);
- $('extra').hidden=learning||wanted==='practice';$('practice').hidden=wanted!=='practice';
+ $('extra').hidden=learning||work;$('practice').hidden=!work;
  const labels={notes:'강의노트',practice:'실습',analysis:'수업 현황 분석',course:'수업 설정',exams:'시험',grades:'성적',dashboard:'대시보드','manage-exams':'시험·평가 설정'};
- $('place').textContent=labels[wanted];
+ $('place').textContent=work?'파이썬 실습실':labels[wanted];
  for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===wanted||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(learning){$('dashboard').querySelector('h2').textContent=wanted==='grades'?'내 성적':'내 대시보드';$('dashboard').querySelector('.insight-board').hidden=wanted==='grades';await showLearning();return}
- if(wanted==='practice')return;
- $('extraTitle').textContent=labels[wanted];$('extraContent').className='';if(wanted==='notes'){showNotes();return}
+ if(work){if(!wasWork)toggle(false);if(wasWork||wanted!=='practice')focusPanel(wanted);return}
+ $('extraTitle').textContent=labels[wanted];$('extraContent').className='';
  await coursePage($('extraContent'),{db,course:memberProfile.course,lessons,view:wanted});
  if(wanted==='analysis'&&currentView==='analysis'&&memberProfile.course){const {data,error}=await db.rpc('course_insight',{c:memberProfile.course});if(currentView!=='analysis')return;if(error){const p=document.createElement('p');p.textContent=error.message;$('extraContent').append(p);return}chartArea.hidden=false;$('extraContent').append(chartArea);renderInsights(db,lessons,data.attempts,data.mastery)}
  
 }
-for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{if(b.dataset.route==='ask'){toggle(!$('helpDrawer').hidden);if(!$('helpDrawer').hidden)$('question').focus();return}go(b.dataset.route==='exams'&&memberProfile.member_kind==='professor'&&!adminMode?'manage-exams':b.dataset.route)};
+for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{go(b.dataset.route==='exams'&&memberProfile.member_kind==='professor'&&!adminMode?'manage-exams':b.dataset.route)};
 window.addEventListener('hashchange',applyRoute);
-$('close').onclick=()=>go('practice');
+$('homeDash').onclick=()=>go('dashboard');$('close').onclick=()=>go('practice');
 await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.49.4');db=createClient(config.url,config.key);const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?screen=login-3');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
- if(admin&&new URLSearchParams(location.search).get('view')!=='practice'){location.replace('./admin/?v=studio')}else document.body.classList.remove('entry');
+ if(!user){location.replace('./?screen=login-5');}else{owner=user.id;$('auth').textContent='로그아웃';const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);adminMode=!!admin;
  const {data:profile,error:profileError}=await db.from('school_members').select('course,member_kind').eq('user_id',user.id).single();if(profileError)throw profileError;memberProfile=profile;
- $('courseLabel').textContent=profile.course||'파이썬 기초';
+ 
  const teacher=profile.member_kind==='professor'&&!adminMode;
  for(const k of ['course','analysis'])document.querySelector('[data-route="'+k+'"]').hidden=!teacher;
  if(teacher){const examsMenu=document.querySelector('[data-route="exams"]');examsMenu.title=examsMenu.ariaLabel='시험·평가 설정';examsMenu.querySelector('.rail-tip').textContent='시험·평가 설정'}
  if(profile.course){const {data:space}=await db.rpc('course_workspace',{c:profile.course});assignedPrefs=space?.settings||{};const order=assignedPrefs.sequence||[];if(order.length){const rank=id=>order.includes(id)?order.indexOf(id):order.length;lessons.sort((a,b)=>rank(a.id)-rank(b.id));$('lesson').replaceChildren(...lessons.map(l=>new Option(l.title,l.id)));$('lesson').value=lesson.id}}
  studioReady=true;await applyRoute()}
-}catch{location.replace('./?screen=login-3')}
+}catch{location.replace('./?screen=login-5')}
 
