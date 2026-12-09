@@ -126,8 +126,10 @@ async function route(){
   $('overviewLink').setAttribute('aria-current',directory?'false':'page');
   $('directoryLink').setAttribute('aria-current',directory?'page':'false');
   $('overview').hidden=directory;
+  $('loginHistory').hidden=directory;
   if(directory){list();await refresh();return}
   const ticket=++version;
+  startHistory(ticket);
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
   $('adminPlace').textContent='회원 현황';$('overviewStatus').textContent='회원 현황을 불러오는 중입니다.';
   $('overviewData').hidden=true;window.scrollTo(0,0);
@@ -164,4 +166,34 @@ async function route(){
     if(ticket!==version)return;
     $('overviewStatus').textContent=error.message+' ';$('overviewStatus').append(button('다시 시도',route));
   }
+}
+
+const loginTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function startHistory(ticket){
+  const rows=$('loginRows'), status=$('loginStatus'), more=$('olderLogins');
+  rows.replaceChildren();more.hidden=true;
+  let cursor=null;
+  async function load(){
+    more.disabled=true;status.textContent='접속 기록을 불러오는 중입니다.';
+    try{
+      let query=db.from('school_logins').select('id,signed_in_at,school_members(display_name)')
+        .order('signed_in_at',{ascending:false}).order('id',{ascending:false}).limit(21);
+      if(cursor)query=query.or('signed_in_at.lt.'+cursor.signed_in_at+',and(signed_in_at.eq.'+cursor.signed_in_at+',id.lt.'+cursor.id+')');
+      const {data,error}=await query;
+      if(ticket!==version)return;
+      if(error)throw error;
+      for(const login of data.slice(0,20)){
+        const row=rows.insertRow();
+        row.insertCell().textContent=login.school_members?.display_name||'이름 미등록';
+        row.insertCell().textContent=loginTime.format(new Date(login.signed_in_at));
+        cursor=login;
+      }
+      status.textContent=rows.rows.length?'':'저장된 접속 기록이 없습니다.';
+      more.hidden=data.length<=20;more.textContent='이전 기록 더 보기';
+    }catch(error){
+      if(ticket!==version)return;
+      status.textContent='접속 기록을 불러오지 못했습니다.';more.hidden=false;more.textContent='다시 시도';
+    }finally{if(ticket===version)more.disabled=false}
+  }
+  more.onclick=load;load();
 }
