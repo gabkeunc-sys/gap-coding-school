@@ -77,27 +77,31 @@ async function refresh(){
   }
   $('rows').replaceChildren(rows);$('prev').disabled=page===1;$('next').disabled=users.length<50;$('page').textContent=page+'페이지';
 }
+function loadCharts(){
+  chartLoad??=new Promise(resolve=>{
+    const chart=document.createElement('script');chart.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
+    chart.integrity='sha384-4W8gMhOYqk0FPg9sAMkb3g/P2fXtzbUyDUUgMlA1EEig8z/U/13EYUjErc1H382b';chart.crossOrigin='anonymous';
+    chart.onload=chart.onerror=resolve;document.head.append(chart);
+  });
+  return chartLoad;
+}
 function list(){
   version++;resetInsights();$('msg').textContent='';$('analysis').hidden=true;$('directory').hidden=false;$('adminPlace').textContent='회원관리';
-  history.replaceState(null,'','#/members');focusRow?.focus({preventScroll:true});window.scrollTo(0,focusScroll);
+  focusRow?.focus({preventScroll:true});window.scrollTo(0,focusScroll);
 }
 async function analyze(){
   const ticket=++version, id=person.id, days=Number($('period').value);
   const start=weekStart()-(days-7)*86400000;
   $('directory').hidden=true;$('analysis').hidden=false;$('adminPlace').textContent='성적 분석';$('person').textContent=(person.display_name||person.username)+' · 성적 분석';
   resetInsights();window.scrollTo(0,0);
-  chartLoad??=new Promise(resolve=>{
-    const chart=document.createElement('script');chart.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
-    chart.integrity='sha384-4W8gMhOYqk0FPg9sAMkb3g/P2fXtzbUyDUUgMlA1EEig8z/U/13EYUjErc1H382b';chart.crossOrigin='anonymous';
-    chart.onload=chart.onerror=resolve;document.head.append(chart);
-  });
+  loadCharts();
   const [lessons,attempts,records]=await Promise.all([fetch('../lessons.json').then(r=>r.json()),
     allRows(()=>db.from('python_submissions').select('id,lesson,score,created_at').eq('member_id',id).gte('created_at',new Date(start).toISOString()).order('id')),
     allRows(()=>db.from('current_achievements').select('id,metric,item,value').eq('member_id',id).eq('metric','mastery').order('id')),chartLoad]);
   if(ticket===version)renderInsights(db,lessons,attempts,records,start,{days,scoreTrend:true});
 }
 $('period').onchange=run(analyze);$('back').onclick=list;
-document.querySelector('.rail-link').onclick=list;
+$('directoryLink').onclick=()=>{if(location.hash==='#/members')run(route)()};
 $('prev').onclick=run(()=>{page--;return refresh()});$('next').onclick=run(()=>{page++;return refresh()});
 $('defaultDays').value=$('period').value=localStorage.getItem('gap:admin:days')==='30'?'30':'7';
 $('settings').onclick=()=>$('preferences').showModal();
@@ -109,6 +113,55 @@ async function init(){
   currentUser=data.user;
   if(!await isAdmin(currentUser)){location.replace('../practice.html#/practice');return}
   await showIdentity(db,currentUser,true);
-  list();$('logout').hidden=$('settings').hidden=$('panel').hidden=false;await refresh();
+  $('logout').hidden=$('settings').hidden=$('panel').hidden=false;
+  window.addEventListener('hashchange',run(route));await route();
 }
 init().catch(e=>{$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});
+
+let joinChart;
+async function route(){
+  const directory=location.hash==='#/members';
+  if(!directory && location.hash!=='#/overview')history.replaceState(null,'','#/overview');
+  joinChart?.destroy();joinChart=null;
+  $('overviewLink').setAttribute('aria-current',directory?'false':'page');
+  $('directoryLink').setAttribute('aria-current',directory?'page':'false');
+  $('overview').hidden=directory;
+  if(directory){list();await refresh();return}
+  const ticket=++version;
+  resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
+  $('adminPlace').textContent='회원 현황';$('overviewStatus').textContent='회원 현황을 불러오는 중입니다.';
+  $('overviewData').hidden=true;window.scrollTo(0,0);
+  try{
+    const members=await allRows(()=>db.from('school_members').select('user_id,course,joined_at').order('user_id'));
+    if(ticket!==version)return;
+    const end=weekStart()+6*86400000;
+    const counts=Array(30).fill(0),courses=new Map();let unassigned=0;
+    for(const member of members){
+      const day=Math.floor((Date.parse(member.joined_at)-end)/86400000)+29;
+      if(day>=0&&day<30)counts[day]++;
+      const course=member.course?.trim();
+      if(course)courses.set(course,(courses.get(course)||0)+1);else unassigned++;
+    }
+    const sum=xs=>xs.reduce((a,b)=>a+b,0);
+    $('totalCount').textContent=members.length+'명';$('weekCount').textContent=sum(counts.slice(-7))+'명';
+    $('monthCount').textContent=sum(counts)+'명';$('courseCount').textContent=courses.size+'개';
+    const rows=[...courses].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ko'));
+    if(unassigned)rows.push(['과정 미지정',unassigned]);
+    $('courseList').replaceChildren();
+    for(const [course,count] of rows){
+      const term=document.createElement('dt'),value=document.createElement('dd');
+      term.textContent=course;value.textContent=count+'명';$('courseList').append(term,value);
+    }
+    if(!rows.length)$('courseList').textContent='등록된 회원이 없습니다.';
+    const labels=counts.map((_,i)=>new Date(end+(i-29)*86400000+9*3600000).toISOString().slice(5,10));
+    $('joinNote').textContent='최근 30일 동안 '+sum(counts)+'명이 가입했습니다.';
+    $('overviewData').hidden=false;$('overviewStatus').textContent='';
+    await loadCharts();
+    if(ticket!==version)return;
+    if(window.Chart)joinChart=new Chart($('joinPlot'),{type:'bar',data:{labels,datasets:[{label:'신규 가입(명)',data:counts,backgroundColor:'#e69a17',borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{ticks:{maxTicksLimit:7}}}}});
+    else $('joinNote').textContent+=' '+labels.map((label,i)=>label+' '+counts[i]+'명').join(' · ');
+  }catch(error){
+    if(ticket!==version)return;
+    $('overviewStatus').textContent=error.message+' ';$('overviewStatus').append(button('다시 시도',route));
+  }
+}

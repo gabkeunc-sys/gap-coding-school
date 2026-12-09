@@ -4,7 +4,7 @@ try {
   const {data,error} = await db.auth.getSession();
   if (error) throw error;
   if (!data.session) location.replace('./?screen=login');
-  else if (await isAdmin(data.session.user)) location.replace('./admin/#/members');
+  else if (await isAdmin(data.session.user)) location.replace('./admin/#/overview');
   else {
     const chart = document.createElement('script');
     chart.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
