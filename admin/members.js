@@ -115,6 +115,7 @@ async function init(){
   await showIdentity(db,currentUser,true);
   $('logout').hidden=$('settings').hidden=$('panel').hidden=false;
   window.addEventListener('hashchange',run(route));await route();
+  await window.codingBoyReady;
   $('gate').remove();
 }
 init().catch(e=>{$('gate')?.remove();$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});

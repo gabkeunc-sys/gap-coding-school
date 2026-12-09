@@ -4,7 +4,7 @@ try {
   const {data,error} = await db.auth.getSession();
   if (error) throw error;
   if (!data.session) location.replace('./?screen=login');
-  else if (await isAdmin(data.session.user)) location.replace('./admin/#/overview');
+  else if (await isAdmin(data.session.user)) location.replace('./admin/?v=boy2#/overview');
   else {
     const chart = document.createElement('script');
     chart.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
@@ -12,6 +12,7 @@ try {
     chart.crossOrigin = 'anonymous';
     await new Promise(done => {chart.onload=chart.onerror=done; document.head.append(chart)});
     await import('./app.js?v=members1');
+    await window.codingBoyReady;
     delete document.body.dataset.gate;
     gate.remove();
   }
