@@ -1,0 +1,26 @@
+.coding-loader:not([hidden]){
+  position:fixed;inset:0;z-index:1000;display:grid;place-items:center;
+  margin:0;background:#fffaf0;color:#2e261e;
+}
+.coding-boy{position:relative;width:126px;height:126px;display:grid;
+  justify-items:center;align-content:start;isolation:isolate}
+.coding-boy::before{
+  content:"";display:block;width:84px;height:84px;
+  background:url("./assets/gap-logo.png") center/contain no-repeat;
+  transform-origin:50% 88%;animation:boy-nod 1.65s ease-in-out infinite;
+}
+.boy-terminal{
+  box-sizing:border-box;position:relative;display:flex;align-items:center;
+  gap:5px;width:118px;height:37px;margin-top:-8px;padding:0 9px;
+  border:2px solid #30271d;border-radius:7px 7px 4px 4px;
+  background:#302b27;color:#fff0bd;font:600 12px/1.2 ui-monospace,monospace;
+  box-shadow:0 2px 0 #d59828;
+}
+.boy-terminal::before{content:"›";color:#ffbd42}
+.boy-terminal::after{content:"";position:absolute;left:-6px;right:-6px;bottom:-7px;
+  height:5px;background:#ffbd42;border:2px solid #30271d;border-radius:2px 2px 7px 7px}
+.boy-code{display:block;overflow:hidden;white-space:nowrap;border-right:2px solid #ffbd42;
+  animation:boy-type 2.4s steps(8,end) infinite}
+@keyframes boy-nod{0%,100%{transform:rotate(-5deg)}45%{transform:translateY(2px) rotate(5deg)}72%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes boy-type{0%,9%{width:0}72%,100%{width:8ch}}
+@media(prefers-reduced-motion:reduce){.coding-boy::before,.boy-code{animation:none}.boy-code{width:8ch}}

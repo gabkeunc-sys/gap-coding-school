@@ -21,8 +21,9 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
    throw result.error
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
+  document.getElementById('gate').hidden=false;
   form.elements.password.value='';
   location.replace(await isAdmin(result.data.user) ? './admin/#/overview' : './practice.html#/practice')
- }catch(error){status.textContent=error.message}
+ }catch(error){document.getElementById('gate').hidden=true;status.textContent=error.message}
  finally{button.disabled=false}
 };

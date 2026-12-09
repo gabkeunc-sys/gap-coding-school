@@ -115,8 +115,9 @@ async function init(){
   await showIdentity(db,currentUser,true);
   $('logout').hidden=$('settings').hidden=$('panel').hidden=false;
   window.addEventListener('hashchange',run(route));await route();
+  $('gate').remove();
 }
-init().catch(e=>{$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});
+init().catch(e=>{$('gate')?.remove();$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});
 
 let joinChart;
 async function route(){

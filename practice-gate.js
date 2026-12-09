@@ -16,6 +16,8 @@ try {
     gate.remove();
   }
 } catch {
+  gate.classList.remove('coding-loader');
+  gate.removeAttribute('aria-label');
   gate.textContent = '접속 권한을 확인하지 못했습니다. ';
   const retry=document.createElement('button');
   retry.textContent='다시 시도'; retry.onclick=()=>location.reload(); gate.append(retry);
