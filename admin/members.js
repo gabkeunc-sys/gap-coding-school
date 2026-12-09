@@ -121,16 +121,25 @@ init().catch(e=>{$('msg').textContent=e.message+' ';$('msg').append(button('다�
 let joinChart;
 async function route(){
   const directory=location.hash==='#/members';
-  if(!directory && location.hash!=='#/overview')history.replaceState(null,'','#/overview');
+  const logs=location.hash==='#/security/logs';
+  const security=logs||location.hash==='#/security';
+  const overview=!directory&&!security;
+  if(overview && location.hash!=='#/overview')history.replaceState(null,'','#/overview');
   joinChart?.destroy();joinChart=null;
-  $('overviewLink').setAttribute('aria-current',directory?'false':'page');
-  $('directoryLink').setAttribute('aria-current',directory?'page':'false');
-  $('overview').hidden=directory;
-  $('loginHistory').hidden=directory;
+  for(const [id,active] of Object.entries({overviewLink:overview,directoryLink:directory,securityLink:security,summaryTab:security&&!logs,logsTab:logs})){
+    $(id).setAttribute('aria-current',active?'page':'false');
+  }
+  $('overview').hidden=!overview;$('security').hidden=!security;
+  $('securitySummary').hidden=!security||logs;$('loginHistory').hidden=!logs;
   if(directory){list();await refresh();return}
   const ticket=++version;
-  startHistory(ticket);
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
+  window.scrollTo(0,0);
+  if(security){
+    $('adminPlace').textContent=logs?'보안 · 접속 로그':'보안 · 접속 현황';
+    if(logs)startHistory(ticket);else await showSecuritySummary(ticket);
+    return;
+  }
   $('adminPlace').textContent='회원 현황';$('overviewStatus').textContent='회원 현황을 불러오는 중입니다.';
   $('overviewData').hidden=true;window.scrollTo(0,0);
   try{
@@ -196,4 +205,35 @@ function startHistory(ticket){
     }finally{if(ticket===version)more.disabled=false}
   }
   more.onclick=load;load();
+}
+
+async function showSecuritySummary(ticket){
+  const status=$('securityStatus');
+  $('securityData').hidden=true;status.textContent='접속 현황을 불러오는 중입니다.';
+  try{
+    const day=86400000, start=weekStart(), now=Date.now();
+    const events=await allRows(()=>db.from('school_logins').select('member_id,signed_in_at')
+      .gte('signed_in_at',new Date(start).toISOString()).lte('signed_in_at',new Date(now).toISOString()).order('id'));
+    if(ticket!==version)return;
+    const counts=Array(7).fill(0), users=new Set(), today=new Set();
+    for(const event of events){
+      const index=Math.floor((Date.parse(event.signed_in_at)-start)/day);
+      if(index<0||index>6)continue;
+      counts[index]++;users.add(event.member_id);
+      if(index===6)today.add(event.member_id);
+    }
+    $('loginsToday').textContent=counts[6]+'회';$('usersToday').textContent=today.size+'명';
+    $('loginsWeek').textContent=counts.reduce((sum,n)=>sum+n,0)+'회';$('usersWeek').textContent=users.size+'명';
+    const labels=counts.map((_,i)=>new Date(start+i*day+9*3600000).toISOString().slice(5,10));
+    $('securityValues').replaceChildren(...labels.map((date,i)=>{
+      const item=document.createElement('li');item.textContent=date+' · '+counts[i]+'회';return item;
+    }));
+    $('securityData').hidden=false;status.textContent='';
+    await loadCharts();if(ticket!==version)return;
+    if(window.Chart)joinChart=new Chart($('securityPlot'),{type:'bar',data:{labels,datasets:[{label:'로그인 횟수',data:counts,backgroundColor:'#e69a17',borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+    else status.textContent='일별 집계는 수치 보기에서 확인할 수 있습니다.';
+  }catch(error){
+    if(ticket!==version)return;
+    status.textContent='접속 현황을 불러오지 못했습니다. ';status.append(button('다시 시도',route));
+  }
 }
