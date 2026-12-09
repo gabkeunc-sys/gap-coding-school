@@ -3,7 +3,7 @@
     "id": "range",
     "unit": "반복문",
     "title": "1부터 n까지 더하기",
-    "task": "입력받은 정수 n까지 모든 자연수의 합을 출력하세요.",
+    "task": "양의 정수 n을 입력받아 1부터 n까지 양 끝을 포함해 더한 값을 출력하세요. 입력이 5이면 1 + 2 + 3 + 4 + 5를 계산합니다.",
     "starter": "n = int(input())\ntotal = 0\nfor i in range(1, n):\n    total += i\nprint(total)",
     "hint": "range의 끝값과 마지막으로 더해지는 수를 비교해 보세요.",
     "cases": [

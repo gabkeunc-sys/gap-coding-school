@@ -1,5 +1,5 @@
 import {db} from './access.js';
-import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=2';
+import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=verified1';
 import {similarities} from './tutor-search.js';
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
@@ -7,7 +7,7 @@ import {coursePage} from './course-ui.js?v=2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
-const lessons=await fetch('./lessons.json').then(r=>r.json());
+const [lessons,noteContent]=await Promise.all(['./lessons.json?v=verified1','./assets/lesson-rag.json?v=1'].map(url=>fetch(url).then(r=>r.json())));
 const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
 let user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
 let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
@@ -191,10 +191,11 @@ async function showLearning(){
  for(const r of attempts)add('p',new Date(r.created_at).toLocaleString('ko-KR')+' · '+name(r.lesson)+' · '+r.score+'점'+(r.assisted?' · 도움 사용':''),details);
  }catch(err){loading.textContent='학습 기록 조회 실패 · '+err.message}
 }
-const noteContent={"range":["반복 범위","range(start, stop)은 start부터 stop 바로 앞까지의 정수를 차례로 만듭니다. 합계를 반복문 밖에서 초기화하면 이전 회차의 값이 누적됩니다.","for i in range(2, 5):\n    print(i)"],"quantity":["입력과 정수 연산","input()은 문자열을 반환합니다. 수량 계산 전 int()로 변환하고, 곱셈 결과를 print()로 출력합니다.","price = int(\"12\")\nprint(price * 2)"],"label":["문자열 정규화","strip()은 양끝 공백을 없애고 upper()는 영문자를 대문자로 바꿉니다. 두 메서드는 새 문자열을 반환합니다.","code = \"  ab-7 \"\nprint(code.strip().upper())"],"threshold":["조건 분기","if 조건이 참이면 첫 블록이 실행됩니다. 기준값과 정확히 같은 입력을 넣어 경계 조건을 점검하세요.","weight = 3\nif weight >= 3:\n    print(\"대형\")"],"even":["나머지와 필터링","나머지 연산자 %로 배수를 판별합니다. 반복문 안에서 조건을 통과한 값만 합계에 더합니다.","for x in [3, 4, 6]:\n    if x % 3 == 0:\n        print(x)"],"function":["함수와 반환값","def로 계산에 이름을 붙입니다. return이 돌려준 값은 호출한 곳에서 다른 계산에 사용할 수 있습니다.","def twice(value):\n    return value * 2"],"list":["리스트 탐색","공백으로 구분한 입력은 split()으로 나눈 뒤 정수로 변환합니다. 숫자 목록에서는 max()로 가장 큰 값을 찾을 수 있습니다.","values = [2, 11, 5]\nprint(max(values))"],"dict":["키와 값","딕셔너리는 키마다 값을 보관합니다. get(key, 0)은 처음 등장한 키의 초기값을 지정할 때 유용합니다.","count = {}\ncount[\"A\"] = count.get(\"A\", 0) + 1"],"error":["예외 처리","정수로 읽을 수 없는 문자열을 int()에 전달하면 ValueError가 발생합니다. 처리할 예외를 except에 지정합니다.","try:\n    n = int(\"A\")\nexcept ValueError:\n    print(\"숫자가 필요합니다\")"],"file":["파일 읽기와 쓰기","with open(...) 블록이 끝나면 파일이 닫힙니다. 저장 후 다시 읽을 때는 읽기 모드로 새로 엽니다.","with open(\"memo.txt\", \"w\") as f:\n    f.write(\"hello\")"],"class":["객체의 상태","인스턴스의 속성은 self에 저장합니다. 메서드 안에서 속성을 읽거나 변경할 수 있습니다.","class Box:\n    def __init__(self, size):\n        self.size = size"],"regex":["패턴 검색","re.search()는 문자열에서 패턴과 일치하는 첫 구간을 찾습니다. 결과가 있을 때 group()으로 일치한 문자열을 꺼냅니다.","import re\nm = re.search(r\"[0-9]+\", \"A42\")\nif m:\n    print(m.group())"]};
 function go(to){if(location.hash==='#/'+to)applyRoute();else location.hash='/'+to}
 function showNotes(){
- const [title,body,example]=noteContent[lesson.id];$('noteHeading').textContent=title;$('noteBody').textContent=body;$('noteExample').textContent=example;
+ const note=noteContent[lesson.id];
+ $('noteHeading').textContent=note.heading;$('noteBody').textContent=note.body;$('noteExample').textContent=note.code;
+ $('noteInput').textContent=note.input;$('noteOutput').textContent=note.output;$('workedExample').open=false;
 }
 function focusPanel(target){
  if(target==='ask')toggle(false);

@@ -2,20 +2,23 @@ const words = text => new Set(text.toLowerCase().match(/[a-z_][a-z_0-9]*|[가-�
 
 export function notesFor(lessons, content) {
   return lessons.map(({id, unit, title, hint}) => {
-    const [heading, body, example] = content[id];
+    const {heading, body, code, input, output} = content[id];
+    const example = [code, "풀이 예제 입력", input, "풀이 예제 출력", output].join("\n");
     return {id, heading, body, example, hint, text: [unit, title, heading, body, example].join('\n')};
   });
 }
 
 export function rankNotes(notes, query, currentId, similarities = []) {
   const terms = words(query);
-  return notes.map((note, index) => {
+  const ranked = notes.map((note, index) => {
     const tokens = words(note.text);
     const matches = [...terms].filter(term => tokens.has(term)).length;
     const lexical = matches / Math.max(1, Math.sqrt(terms.size * tokens.size));
     const score = (similarities[index] || 0) + lexical + (note.id === currentId ? 0.17 : 0);
     return {note, score};
-  }).sort((a, b) => b.score - a.score).slice(0, 2)
+  }).sort((a, b) => b.score - a.score);
+  const own = ranked.find(hit => hit.note.id === currentId);
+  return (own ? [own, ...ranked.filter(hit => hit !== own)] : ranked).slice(0, 2)
     .filter((hit, index, hits) => index === 0 || hit.score >= Math.max(0.25, hits[0].score * 0.78))
     .map(hit => hit.note);
 }
