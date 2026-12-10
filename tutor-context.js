@@ -60,6 +60,10 @@ export function localExplanation(answer, help) {
   const echo = new RegExp(`(?:질문\\s*[:：]\\s*)?["“「‘']?`+escaped.replace(/\\[.?]$/, '')+`[.?!。]?["”」’']?`, 'gu');
   const cleaned = text.replace(echo, '').trim();
   if (cleaned && usefulAnswer(cleaned, help.prompt, help.q)) return cleaned;
+  return arithmeticExplanation(help) || '강의노트 보충 설명\n'+help.passages[0];
+}
+
+export function arithmeticExplanation(help) {
   const lines = help.code.split(/\r?\n/).map(line=>line.split('#')[0].trim()).filter(Boolean);
   const read = lines[0]?.match(/^(\w+)\s*=\s*int\(\s*input\(\s*\)\s*\)$/);
   const plus = lines[1]?.match(/^print\(\s*(\w+)\s*\+\s*(\d+)\s*\)$/);
@@ -67,5 +71,11 @@ export function localExplanation(answer, help) {
     const value=BigInt(help.stdin.trim()), increment=BigInt(plus[2]);
     return `int(input())이 입력을 정수 ${value}로 변환해 ${read[1]}에 저장합니다. ${lines[1]}에서 ${value}에 ${increment}을 더한 ${value+increment}을 출력합니다.`;
   }
-  return '강의노트 보충 설명\n'+help.passages[0];
+  const pair = lines[1]?.match(/^print\(\s*(\w+)\s*\/\/\s*([1-9]\d*)\s*,\s*(\w+)\s*%\s*([1-9]\d*)\s*\)$/);
+  if (help.kind==='explain' && lines.length===2 && read && pair && read[1]===pair[1] && read[1]===pair[3] && pair[2]===pair[4] && /^[+-]?\d{1,30}$/.test(help.stdin.trim()) && pair[2].length<=30) {
+    const n=BigInt(help.stdin.trim()), d=BigInt(pair[2]);
+    const remainder=(n%d+d)%d, quotient=(n-remainder)/d;
+    return `${n} // ${d}의 몫은 ${quotient}이고 ${n} % ${d}의 나머지는 ${remainder}입니다. print()가 두 값을 공백으로 구분해 ${quotient} ${remainder}를 출력합니다.`;
+  }
+  return '';
 }

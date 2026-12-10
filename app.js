@@ -1,7 +1,7 @@
-import {setupEditor,setupConsoleDivider} from './practice-editor.js';
+import {setupEditor,setupConsoleDivider} from './practice-editor.js?v=compact1';
 import MarkdownIt from './assets/vendor/markdown-it-15.0.3.js';
 import {db} from './access.js';
-import {notesFor, runEvidence, localExplanation} from './tutor-context.js?v=echo1';
+import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './tutor-context.js?v=compact1';
 import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
@@ -49,7 +49,7 @@ function verdict(){
  $('expectedBox').hidden=true; box.textContent='';box.dataset.state='';
  if(!lastRun)return;
  const stale=lastRun.code!==$('code').value || lastRun.stdin!==$('stdin').value;
- if(stale){box.dataset.state='old';box.textContent='이전 실행 결과 · 코드 또는 입력이 변경되었습니다.';return}
+ if(stale){box.dataset.state='old';box.textContent='이전 실행 결과';return}
  if(lastRun.submitted){box.textContent='제출 검사 결과';return}
  if(!lastRun.ok){box.dataset.state='error';box.textContent='! 실행 오류';return}
  const sample=lesson.cases.find(([input])=>input===lastRun.stdin);
@@ -70,15 +70,26 @@ async function select(id){
  const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
  $('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
  $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
- const local=JSON.parse(localStorage.getItem(key('draft'))||'null');setCode(local?.code??selected.starter);$('stdin').value=local?.stdin??selected.cases[0][0];
+ const local=JSON.parse(localStorage.getItem(key('draft'))||'null');setCode(local?.code??selected.starter);setInput(local?.stdin??selected.cases[0][0]);
  lastOutput='';$('output').textContent='실행 버튼을 누르면 결과가 표시됩니다.';assisted=!!localStorage.getItem(key('hint'));pending=null;$('chat').replaceChildren();note(user?'개인 학습 기록':'이 기기에 자동 저장');
  if(user){const uid=user.id,before=$('code').value,input=$('stdin').value;
  const {data}=await db.from('python_drafts').select('*').eq('member_id',uid).eq('lesson',id).maybeSingle();
- if(data&&lesson.id===id&&owner===uid&&before===$('code').value&&input===$('stdin').value&&(!local||data.updated_at>local.at)){setCode(data.code);$('stdin').value=data.stdin}}
+ if(data&&lesson.id===id&&owner===uid&&before===$('code').value&&input===$('stdin').value&&(!local||data.updated_at>local.at)){setCode(data.code);setInput(data.stdin)}}
 }
 for(const l of lessons)$('lesson').add(option(l.title,l.id));
 $('lesson').onchange=()=>{go('practice/'+$('lesson').value)};
-$('code').oninput=()=>{lines();remember()};$('stdin').oninput=remember;
+$('code').oninput=()=>{lines();remember()};$('stdin').oninput=()=>{sizeInput();remember()};
+function sizeInput(){
+ const input=$('stdin');
+ input.rows=Math.min(7,Math.max(input.value.split('\n').length,lesson.cases[0][0].split('\n').length));
+}
+function setInput(value){$('stdin').value=value;sizeInput()}
+$('stdin').onkeydown=event=>{
+ if(event.key==='Enter' && !event.isComposing && event.keyCode!==229 && !event.shiftKey && ($('stdin').rows===1 || event.ctrlKey || event.metaKey)){
+   event.preventDefault();
+   if(!busy)run(false);
+ }
+};
 $('code').onblur=persist;$('stdin').onblur=persist;
 
 $('code').onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target;el.setRangeText('    ',el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input'))}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('run').click()}};
@@ -197,7 +208,7 @@ async function ask(kind){
  if(general)$('question').value='';
  else{assisted=true;localStorage.setItem(key('hint'),'1')}
  if(mode==='rule'){
-   displayHelp(help,passages[0]);activeHelp=null;setWorking(false);return;
+   displayHelp(help,arithmeticExplanation(help)||passages[0]);activeHelp=null;setWorking(false);return;
  }
  if(mode==='local'){
    showState('현재 코드와 관련된 강의노트 검색 중');
@@ -229,7 +240,7 @@ $('quickExplain').onclick=()=>ask('explain');
 $('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;setWorking(true);prepare(null,epoch)};
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask('general')};
 function toggle(closed){if(!closed){$('expand').classList.remove('unread');$('expand').ariaLabel='학습 도움 펼치기'}$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
-$('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);ask('explain')};
+$('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-5')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}

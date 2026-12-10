@@ -124,3 +124,20 @@ body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;
 #expectedBox small{color:#dfccaa}#expectedBox pre{min-height:0}
 @media(max-width:759px){#practice .work{height:max(70dvh,480px)}.console-io{grid-template-columns:1fr}.work .console{padding:8px 10px}}
 @media(forced-colors:active){#practice #code{color:CanvasText;background:Canvas}.code-surface #highlight{display:none}}
+
+#practice .work:not(.resized){grid-template-rows:auto minmax(100px,1fr) 10px fit-content(50%)}
+.work .run-actions{display:flex;align-items:center;gap:6px}
+.work .run-actions button,#helpDrawer .quick-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 12px;border-radius:7px;font-size:13px;font-weight:650;line-height:1}
+.run-actions svg{width:15px;height:15px}
+.work #submit{border:1px solid transparent;background:transparent;color:#dbdedb}
+.work #submit:is(:hover,:focus-visible){border-color:#6e766e;background:#303530}
+.work #stop{color:#ffe1af;border-color:#805c35;background:#503a23}
+#helpDrawer .quick-actions button{background:#fffaf0;border-color:#ddcfb3;color:#514029}
+#helpDrawer .quick-actions svg{height:16px;width:16px!important}
+#practice-console .console-io{gap:10px 16px}
+#practice-console .console-io>div{min-width:0}
+#practice-console #stdin{display:block;resize:none;min-height:36px;max-height:none;height:auto;width:100%;font:14px/20px ui-monospace,monospace;padding:7px 9px;overflow:auto}
+#practice-console #output{min-height:36px;padding:7px 0;background:transparent;border:0;color:#fff0c3}
+.console-io label,.output-heading{min-height:21px;font-size:13px;font-weight:650;color:#ddd;margin:0 0 4px}
+.output-heading{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.output-heading #verdict{margin:0;font-size:12px;font-weight:500}

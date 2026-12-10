@@ -46,11 +46,16 @@ export function setupEditor(input, gutter, overlay) {
 
 export function setupConsoleDivider(handle, editor, panel) {
   function resize(percent){
-    const size=Math.max(35,Math.min(80,Math.round(percent)));
+    const size=Math.max(35,Math.min(95,Math.round(percent)));
+    handle.closest('.work').classList.add('resized');
     handle.closest('.work').style.setProperty('--editor-share',size+'fr');
     handle.closest('.work').style.setProperty('--console-share',(100-size)+'fr');
     handle.setAttribute('aria-valuenow',size);
   }
+  const observer=new ResizeObserver(()=>{
+    if(editor.offsetHeight+panel.offsetHeight)handle.setAttribute('aria-valuenow',Math.round(100*editor.offsetHeight/(editor.offsetHeight+panel.offsetHeight)));
+  });
+  observer.observe(editor);observer.observe(panel);
   handle.onpointerdown=event=>{handle.setPointerCapture(event.pointerId);event.preventDefault()};
   handle.onpointermove=event=>{
     if(!handle.hasPointerCapture(event.pointerId))return;
@@ -59,6 +64,6 @@ export function setupConsoleDivider(handle, editor, panel) {
   };
   handle.onkeydown=event=>{
     const delta={ArrowUp:-5,ArrowDown:5,Home:-100,End:100}[event.key];
-    if(delta!==undefined){event.preventDefault();resize(Number(handle.getAttribute('aria-valuenow'))+delta)}
+    if(delta!==undefined){event.preventDefault();resize(100*editor.offsetHeight/(editor.offsetHeight+panel.offsetHeight)+delta)}
   };
 }
