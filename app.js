@@ -1,5 +1,5 @@
 import {db} from './access.js';
-import {notesFor, runEvidence} from './tutor-context.js?v=concepts1';
+import {notesFor, runEvidence, localExplanation} from './tutor-context.js?v=echo1';
 import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js';
 let apiSettings=()=>null;
@@ -130,7 +130,7 @@ function prepare(prompt,ticket){
  if(data.ready){ready=true;$('modelControls').hidden=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
  if(prompt){showState('로컬 '+device+'에서 현재 코드 분석 중');ai.postMessage({task:'rag',prompt})}
  else{setWorking(false);showState('로딩 완료 · 질문 가능')}return}
- if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
+ if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,localExplanation(data.answer,activeHelp));activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
 }
 function displayHelp(help, answer) {
@@ -173,7 +173,7 @@ async function ask(kind){
  const source=corpus.find(item=>item.id===current.id);
  const evidence=general?'':runEvidence(current,snapshot,lastRun);
  const passages=general?[]:(kind==='hint'?[source.hint,source.body]:[source.body,source.hint]).filter(Boolean);
- const help={q,notes:general?[]:[source],passages,evidence};
+ const help={q,kind,code:snapshot.code,stdin:snapshot.stdin,notes:general?[]:[source],passages,evidence};
  activeHelp=help;setWorking(true);post(q);
  if(general)$('question').value='';
  else{assisted=true;localStorage.setItem(key('hint'),'1')}
