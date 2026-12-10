@@ -1,3 +1,4 @@
+import {setupEditor,setupConsoleDivider} from './practice-editor.js';
 import MarkdownIt from './assets/vendor/markdown-it-15.0.3.js';
 import {db} from './access.js';
 import {notesFor, runEvidence, localExplanation} from './tutor-context.js?v=echo1';
@@ -41,15 +42,31 @@ function showState(text){
  state.textContent=pending?'처리 중':text.replace('로딩 완료 · 질문 가능','준비 완료');
 }
 const option=(name,value)=>new Option(name,value);
-function lines(){ $('lines').textContent=$('code').value.split('\n').map((_,i)=>i+1).join('\n')}
+const lines=setupEditor($('code'),$('lines'),$('highlight'));
+setupConsoleDivider($('divider'),document.querySelector('.editor'),$('practice-console'));
+function verdict(){
+ const box=$('verdict');
+ $('expectedBox').hidden=true; box.textContent='';box.dataset.state='';
+ if(!lastRun)return;
+ const stale=lastRun.code!==$('code').value || lastRun.stdin!==$('stdin').value;
+ if(stale){box.dataset.state='old';box.textContent='이전 실행 결과 · 코드 또는 입력이 변경되었습니다.';return}
+ if(lastRun.submitted){box.textContent='제출 검사 결과';return}
+ if(!lastRun.ok){box.dataset.state='error';box.textContent='! 실행 오류';return}
+ const sample=lesson.cases.find(([input])=>input===lastRun.stdin);
+ if(!sample){box.textContent='사용자 입력 · 실행 완료';return}
+ const passed=lastRun.output===sample[1];
+ box.dataset.state=passed?'pass':'mismatch';
+ box.textContent=passed?'✓ 예제 통과':'△ 출력 불일치';
+ $('expected').textContent=sample[1];$('expectedBox').hidden=passed;
+}
 function setCode(value){$('code').value=value;lines()}
 function draft(){return {code:$('code').value,stdin:$('stdin').value}}
-function remember(){const d={...draft(),at:new Date().toISOString()};localStorage.setItem(key('draft'),JSON.stringify(d));pending=null;return d}
+function remember(){verdict();const d={...draft(),at:new Date().toISOString()};localStorage.setItem(key('draft'),JSON.stringify(d));pending=null;return d}
 function persist(){const d=remember();if(!user)return;const row={member_id:user.id,lesson:lesson.id,code:d.code,stdin:d.stdin,updated_at:d.at};
 saving=saving.catch(()=>{}).then(async()=>{const {error}=await db.from('python_drafts').upsert(row);if(owner===row.member_id&&lesson.id===row.lesson)note(error?'이 기기에 저장됨 · 연결 후 다시 저장하세요.':'개인 기록에 저장됨')})}
 async function select(id){
  if (activeHelp) changeMode();
- lastRun=null;
+ lastRun=null;verdict();
  const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
  $('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
  $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
@@ -63,25 +80,25 @@ for(const l of lessons)$('lesson').add(option(l.title,l.id));
 $('lesson').onchange=()=>{go('practice/'+$('lesson').value)};
 $('code').oninput=()=>{lines();remember()};$('stdin').oninput=remember;
 $('code').onblur=persist;$('stdin').onblur=persist;
-$('code').onscroll=()=>$('lines').scrollTop=$('code').scrollTop;
+
 $('code').onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target;el.setRangeText('    ',el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input'))}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('run').click()}};
-function release(){clearTimeout(timer);port?.close();port=null;busy=false;$('run').disabled=false;$('submit').disabled=false;$('lesson').disabled=false;$('stop').hidden=true}
+function release(){clearTimeout(timer);port?.close();port=null;busy=false;$('run').hidden=false;$('run').disabled=false;$('submit').disabled=false;$('lesson').disabled=false;$('stop').hidden=true}
 function stop(message){python?.remove();python=null;release();lastOutput=message;$('output').textContent=message}
 $('stop').onclick=()=>stop('실행을 중지했습니다.');
 function run(submit){
  if(busy)return;
- lastRun=null;
  if(submit&&!user){note('제출 기록을 저장하려면 로그인하세요.');return}
+ lastRun=null;verdict();
  const d=draft(),selected=lesson,uid=owner;
- busy=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;$('output').textContent='파이썬 실행기 준비 중…';
+ busy=true;$('run').hidden=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;$('output').textContent='파이썬 실행기 준비 중…';
  const inputs=submit?selected.cases.map(c=>c[0]):[d.stdin];
  const attempt=pending??crypto.randomUUID();if(submit)pending=attempt;
  const dispatch=()=>{const channel=new MessageChannel();port=channel.port1;
  port.onmessage=async({data})=>{clearTimeout(timer);if(data.error){stop('실행기 오류 · '+data.error);return}
  const rows=data.outputs;
- lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  문제에서 요구하는 출력 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.trimEnd();
+ lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  문제에서 요구하는 출력 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.replace(/\n$/,'');
  lastRun={lesson:selected.id, ...d, submitted:submit, ok:rows[0].ok, output:lastOutput};
- $('output').textContent=lastOutput||'(출력 없음)';
+ $('output').textContent=lastOutput||'(출력 없음)';verdict();
  try{if(submit&&user?.id===uid){const results=rows.map(r=>r.ok?r.text.trimEnd():null);
  const {data:score,error}=await db.rpc('submit_python',{attempt,exercise:selected.id,source:d.code,results,used_hint:assisted});
  if(error)throw error;pending=null;note('제출 완료 · '+score+'점');persist()}}

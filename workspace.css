@@ -97,3 +97,30 @@ body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;
 .tutor-markdown table{border-collapse:collapse;margin:.6em 0;font-size:.92em}
 .tutor-markdown :is(th,td){border:1px solid #ded3bc;padding:.28em .5em;text-align:start}
 .tutor-markdown th{background:#fff0c3}.tutor-markdown a{color:#754a08;text-decoration:underline}
+
+#practice .work{display:grid;grid-template-rows:auto minmax(100px,var(--editor-share,70fr)) 10px minmax(100px,var(--console-share,30fr));height:calc(100dvh - var(--top));min-height:380px;background:#202322}
+.work .bar{position:static;background:#252827}.work .file-tab{display:inline-flex;align-items:center;gap:8px}.file-tab svg{width:18px;height:18px;fill:#ffd34e;display:block}
+.work .bar button{min-width:4.4em}.work #stop{color:#ffd079;border-color:#d69e51}.work [hidden]{display:none!important}
+#practice .work .editor{display:flex;min-height:0;height:auto;padding:12px 0 0;overflow:hidden}
+#practice .editor #lines,#practice #code,#practice #highlight{margin:0;font:var(--editor-px,16px)/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:4;letter-spacing:0}
+#practice .editor #lines{flex:none;min-width:3ch;padding:0 8px;color:#969e97;text-align:right}
+.code-surface{position:relative;flex:1;min-width:0}
+#practice #highlight,#practice #code{position:absolute;inset:0;width:100%;height:100%;padding:0 8px 0 4px;white-space:pre;border:0;border-radius:0;text-align:left}
+#practice #highlight{overflow:hidden;color:#f6f3e9;pointer-events:none}
+#highlight>div{min-width:100%;width:max-content;height:1.6em}.current-line{background:#ffffff0a}
+#practice #code{background:transparent;color:transparent;caret-color:#ffdc78;resize:none;overflow:auto;outline-offset:-2px}
+#code::selection{background:#5a94b56b}
+.py-keyword{color:#efb2f8}.py-string{color:#a8d68d}.py-comment{color:#9bada1}.py-number{color:#ffcd8d}.py-builtin{color:#9bd4ec}
+.py-indent{background:repeating-linear-gradient(to right,#88998b52 0 1px,transparent 1px 4ch)}
+#divider{position:relative;cursor:row-resize;touch-action:none;background:#282b29;border-block:1px solid #474b46}
+#divider::after{content:'';position:absolute;left:calc(50% - 16px);top:3px;width:32px;height:2px;background:#888b7c;border-radius:3px}
+#divider:hover::after,#divider:focus-visible::after{background:#ffd34e}
+.work .console{padding:10px 14px 12px;overflow:auto;min-height:0;background:#272a28;border:0}
+.console-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}.console-head h2{font-size:15px;margin:0}
+.console-head button{font-size:12px}.console-head svg{width:14px;height:14px;vertical-align:middle}
+.console-io{display:grid;grid-template-columns:1fr 1fr;gap:10px}.console-io>div{min-width:0}.console-io label{display:block;margin-bottom:4px}
+.console-io #stdin,.console-io #output,#expectedBox pre{font:14px/1.5 ui-monospace,monospace;min-height:3.5em;max-height:15vh;margin:0;padding:7px 9px;background:#1d201e;border:1px solid #575d55;border-radius:5px;color:#f6eed8;white-space:pre;overflow:auto}
+#verdict{margin-top:8px;font-size:13px;color:#c7cec6}#verdict[data-state=pass]{color:#b4e1ac}#verdict[data-state=mismatch],#verdict[data-state=old]{color:#ffd478}#verdict[data-state=error]{color:#ffb1a6}
+#expectedBox small{color:#dfccaa}#expectedBox pre{min-height:0}
+@media(max-width:759px){#practice .work{height:max(70dvh,480px)}.console-io{grid-template-columns:1fr}.work .console{padding:8px 10px}}
+@media(forced-colors:active){#practice #code{color:CanvasText;background:Canvas}.code-surface #highlight{display:none}}
