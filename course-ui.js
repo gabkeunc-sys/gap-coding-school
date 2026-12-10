@@ -1,4 +1,5 @@
-import {questionNumber, choiceNumbers} from './exam-number.js?v=numbering3';
+import {renderItem,materialEditor} from './exam-paper.js?v=paper1';
+import {questionNumber, choiceNumbers} from './exam-number.js?v=paper1';
 const el=(tag,text='',parent)=>{const n=document.createElement(tag);n.textContent=text;if(parent)parent.append(n);return n};
 const button=(parent,text,fn)=>{const b=el('button',text,parent);b.type='button';b.onclick=fn;return b};
 function input(parent,label,value='',type='text'){const l=el('label',label,parent),n=el('input','',l);n.type=type;n.value=value;n.required=true;return n}
@@ -52,9 +53,10 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
   function addQuestion(seed={kind:'객관식'}){
    const group=el('fieldset','',fields);
    questionNumber(el('legend',seed.kind,group),questions.length+1);
-   const prompt=input(group,'문제',seed.prompt||'');
+   const prompt=input(group,'질문',seed.prompt||'');
+   let material=seed.material;materialEditor(group,material,v=>{material=v});
    const weight=input(group,'배점','1','number');weight.min=1;weight.max=100;
-   const common=()=>({kind:seed.kind,prompt:prompt.value,weight:Number(weight.value)});
+   const common=()=>({kind:seed.kind,prompt:prompt.value,weight:Number(weight.value),material});
    if(seed.kind==='주관식'){
     const answer=input(group,'정답',seed.answer||'');
     questions.push(()=>({...common(),answer:answer.value}));
@@ -83,12 +85,24 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
   const card=el('section','',page);card.className='exam-row';el('h3',exam.title,card);
   const submitted=exam.attempt?.submitted,closed=Date.now()>=Date.parse(exam.closes_at);
   const state=submitted?'제출 완료':closed?'마감':Date.now()<Date.parse(exam.opens_at)?'응시 예정':exam.attempt?'진행 중':'응시 가능';
-  el('p',[state,exam.questions.length+'문항',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card);
-  if(submitted&&exam.attempt.score!=null){el('b',exam.attempt.score+'점',card);const detail=el('details','',card);el('summary','문항별 결과',detail);exam.questions.forEach((q,i)=>{const mine=exam.attempt.answers?.[i],key=exam.attempt.correct?.[i];questionNumber(el('p',q.prompt+' · 내 답: '+(q.kind==='주관식'?(mine??'—'):(q.choices[mine]??'—'))+(key==null?'':' · '+((q.kind==='주관식'?mine?.trim()===key:mine===key)?'정답':'정답: '+(q.kind==='주관식'?key:q.choices[key]))),detail),i+1)})}
+  el('p',[state,exam.questions.length+'문항','총 '+exam.questions.reduce((sum,q)=>sum+Number(q.weight),0)+'점',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card);
+  if(submitted&&exam.attempt.score!=null){
+   el('b',exam.attempt.score+'점',card);
+   const detail=el('details','',card);el('summary','문항별 결과',detail);
+   exam.questions.forEach((q,i)=>{
+    const mine=exam.attempt.answers?.[i],key=exam.attempt.correct?.[i];
+    renderItem(detail,q,i+1,{value:mine,readonly:true});
+    if(key!=null){
+     const written=q.kind==='주관식';
+     const correct=written?mine?.trim()===key:mine===key;
+     el('p',correct?'정답':'정답 · '+(written?key:choiceNumbers[key]+' '+q.choices[key]),detail);
+    }
+   });
+  }
   if(view==='manage-exams'||submitted||closed||state==='응시 예정')continue;
   const start=button(card,exam.attempt?'이어서 응시':'응시하기',()=>{start.hidden=true;
    const form=el('form','',card);form.className='studio-form';const answers=exam.attempt?.answers?.slice()||Array(exam.questions.length).fill(null);
-   exam.questions.forEach((q,i)=>{const group=el('fieldset','',form);questionNumber(el('legend',q.prompt+' ('+q.weight+'점)',group),i+1);if(q.kind==='주관식'){const a=input(group,'답안',answers[i]??'');a.oninput=()=>answers[i]=a.value;return}q.choices.forEach((choice,j)=>{const l=el('label','',group),r=el('input','',l);r.type='radio';r.name='q'+i;r.checked=answers[i]===j;r.onchange=()=>answers[i]=j;l.append(' '+choiceNumbers[j]+' '+choice)})});
+   exam.questions.forEach((q,i)=>renderItem(form,q,i+1,{value:answers[i],change:v=>{answers[i]=v}}));
    button(form,'임시 저장',action(async()=>{await rpc('answer_school_exam',{eid:exam.id,choices:answers,finish:false});status.textContent='답안을 저장했습니다.'}));
    button(form,'최종 제출',action(async()=>{if(answers.some(v=>v==null||String(v).trim()===''))throw Error('모든 문항에 답하세요.');if(!confirm('답안을 최종 제출할까요?'))return;await rpc('answer_school_exam',{eid:exam.id,choices:answers,finish:true});await rerender()}));
   })

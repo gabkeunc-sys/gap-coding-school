@@ -1,4 +1,5 @@
-import {questionNumber, choiceNumbers} from '../exam-number.js?v=numbering3';
+import {renderItem,materialEditor} from '../exam-paper.js?v=paper1';
+import {choiceNumbers} from '../exam-number.js?v=paper1';
 function element(parent, tag, text = '', className = '') {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -87,8 +88,9 @@ export function openBank(root, db) {
     const type = select(form,'유형',['객관식','주관식'],q.kind);
     type.onchange=()=>{q.kind=type.value; renderType(); changed();};
     field(form,'챕터',q.chapter,v=>change('chapter',v));
-    field(form,'제목',q.title,v=>change('title',v));
-    field(form,'문제',q.prompt,v=>change('prompt',v),true);
+    field(form,'관리용 제목',q.title,v=>change('title',v));
+    field(form,'질문',q.prompt,v=>change('prompt',v),true);
+    materialEditor(form,q.material,v=>change('material',v));
     const details = element(form,'div');
     field(form,'정답 해설',q.explanation,v=>change('explanation',v),true);
     const actions = element(root,'div','','bank-actions');
@@ -109,15 +111,7 @@ export function openBank(root, db) {
     function renderPreview() {
       preview.replaceChildren();
       element(preview,'h2','출력 화면');
-      element(preview,'small',[q.chapter,q.kind].filter(Boolean).join(' · '));
-      questionNumber(element(preview,'h3',q.title||'문제 제목'),1);
-      element(preview,'p',q.prompt);
-      if(q.kind==='객관식') {
-        q.choices.forEach((v,i)=>{const label=element(preview,'label','','bank-option');const radio=element(label,'input'); radio.type='radio'; radio.name='preview-choice';label.append(choiceNumbers[i]+' '+v);});
-      } else {
-        const answer = field(preview,'답안','',()=>{});
-        answer.placeholder='답을 입력하세요';
-      }
+      renderItem(preview,q,1);
     }
     function lock(value) {
       busy=value;
