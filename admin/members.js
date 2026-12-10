@@ -2,7 +2,7 @@ import {openRounds} from '../exam-rounds.js?v=toolbar3';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
-import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=chart6';
+import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=chartmd7';
 
 const $=id=>document.getElementById(id);
 let page=1, focusRow, focusScroll=0, person, action, version=0, chartLoad, currentUser;

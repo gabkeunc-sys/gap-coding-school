@@ -8,7 +8,7 @@ import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './
 import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
-import {renderInsights,resetInsights} from './insights.js?v=chart6';
+import {renderInsights,resetInsights} from './insights.js?v=chartmd7';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=metrics5';
 import {showIdentity} from './identity.js';

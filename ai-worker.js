@@ -33,7 +33,7 @@ self.onmessage=async({data})=>{
   }
   if(data.task==='dashboard'){
    const messages=[{role:'system',content:'학습 분석 도우미입니다. 제공된 차트 수치와 적용 상황 문서만 근거로 사용하세요.'},{role:'user',content:data.prompt}];
-   const result=await generate(messages,{do_sample:false,max_new_tokens:240,return_full_text:false});
+   const result=await generate(messages,{do_sample:false,max_new_tokens:640,return_full_text:false});
    const answer=assistantText(result[0]?.generated_text);
    if(!answer)throw Error('차트 해설이 비어 있습니다.');
    postMessage({answer});return;
