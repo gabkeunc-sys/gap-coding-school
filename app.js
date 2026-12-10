@@ -10,7 +10,7 @@ import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
-import {coursePage} from './course-ui.js?v=2';
+import {coursePage} from './course-ui.js?v=types2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);

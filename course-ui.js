@@ -48,18 +48,32 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
   const form=el('form','',page);form.className='studio-form';el('h2','시험 등록',form);
   const title=input(form,'시험명'),now=Date.now(),op=input(form,'응시 시작',localTime(now),'datetime-local'),cl=input(form,'응시 마감',localTime(now+86400000),'datetime-local'),release=input(form,'결과 공개',localTime(now+86400000),'datetime-local');
   const fields=el('div','',form),questions=[];
-  function addQuestion(seed){const field=el('fieldset','',fields);el('legend','문항 '+(questions.length+1),field);const prompt=input(field,'문제',seed?.prompt||'');const options=[1,2,3,4].map(i=>input(field,'보기 '+i,seed?.choices?.[i-1]||''));const key=input(field,'정답 번호',String((seed?.key??0)+1),'number');key.min=1;key.max=4;const weight=input(field,'배점','1','number');weight.min=1;weight.max=100;questions.push(()=>({prompt:prompt.value,choices:options.map(x=>x.value),key:Number(key.value)-1,weight:Number(weight.value)}))}
+  function addQuestion(seed={kind:'객관식'}){
+   const group=el('fieldset','',fields);
+   el('legend',(questions.length+1)+'. '+seed.kind,group);
+   const prompt=input(group,'문제',seed.prompt||'');
+   const weight=input(group,'배점','1','number');weight.min=1;weight.max=100;
+   const common=()=>({kind:seed.kind,prompt:prompt.value,weight:Number(weight.value)});
+   if(seed.kind==='주관식'){
+    const answer=input(group,'정답',seed.answer||'');
+    questions.push(()=>({...common(),answer:answer.value}));
+   }else{
+    const options=[0,1,2,3].map(i=>input(group,'보기 '+(i+1),seed.choices?.[i]||''));
+    const key=input(group,'정답 번호',String((seed.key??0)+1),'number');key.min=1;key.max=4;
+    questions.push(()=>({...common(),choices:options.map(x=>x.value),key:Number(key.value)-1}));
+   }
+  }
   if(useBank){
-   const bank=await db.from('question_bank').select('content').eq('status','등록').eq('content->>kind','객관식').order('id');
+   const bank=await db.from('question_bank').select('content').eq('status','등록').order('id');
    if(bank.error)el('p','문제은행 조회 실패 · '+bank.error.message,form);
    const choices=(bank.data||[]).map(row=>row.content);
    if(choices.length){
-    const label=el('label','등록된 객관식 문제',form),pick=el('select','',label);
-    choices.forEach((q,i)=>pick.add(new Option(q.title,String(i))));
+    const label=el('label','문제은행에서 선택',form),pick=el('select','',label);
+    choices.forEach((q,i)=>pick.add(new Option(q.kind+' · '+q.title,String(i))));
     button(form,'선택 문항 추가',()=>addQuestion(choices[Number(pick.value)]));
    }
-  }else addQuestion();
-  button(form,'직접 문항 추가',()=>addQuestion());const submit=el('button','시험 공개',form);submit.type='submit';
+  }
+  button(form,'＋ 객관식',()=>addQuestion());button(form,'＋ 주관식',()=>addQuestion({kind:'주관식'}));const submit=el('button','시험 공개',form);submit.type='submit';
   form.onsubmit=action(async()=>{if(!questions.length)throw Error('문항을 추가하세요.');await rpc('publish_school_exam',{c:course,t:title.value,qs:questions.map(q=>q()),op:new Date(op.value).toISOString(),cl:new Date(cl.value).toISOString(),release_at:new Date(release.value).toISOString()});await rerender()});
   el('h2','등록한 시험',page);
  }
@@ -69,13 +83,13 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
   const submitted=exam.attempt?.submitted,closed=Date.now()>=Date.parse(exam.closes_at);
   const state=submitted?'제출 완료':closed?'마감':Date.now()<Date.parse(exam.opens_at)?'응시 예정':exam.attempt?'진행 중':'응시 가능';
   el('p',[state,exam.questions.length+'문항',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card);
-  if(submitted&&exam.attempt.score!=null){el('b',exam.attempt.score+'점',card);const detail=el('details','',card);el('summary','문항별 결과',detail);exam.questions.forEach((q,i)=>{const mine=exam.attempt.answers?.[i],key=exam.attempt.correct?.[i];el('p',(i+1)+'. '+q.prompt+' · 내 답: '+(q.choices[mine]??'—')+(key==null?'':' · '+(mine===key?'정답':'정답: '+q.choices[key])),detail)})}
+  if(submitted&&exam.attempt.score!=null){el('b',exam.attempt.score+'점',card);const detail=el('details','',card);el('summary','문항별 결과',detail);exam.questions.forEach((q,i)=>{const mine=exam.attempt.answers?.[i],key=exam.attempt.correct?.[i];el('p',(i+1)+'. '+q.prompt+' · 내 답: '+(q.kind==='주관식'?(mine??'—'):(q.choices[mine]??'—'))+(key==null?'':' · '+((q.kind==='주관식'?mine?.trim()===key:mine===key)?'정답':'정답: '+(q.kind==='주관식'?key:q.choices[key]))),detail)})}
   if(view==='manage-exams'||submitted||closed||state==='응시 예정')continue;
   const start=button(card,exam.attempt?'이어서 응시':'응시하기',()=>{start.hidden=true;
    const form=el('form','',card);form.className='studio-form';const answers=exam.attempt?.answers?.slice()||Array(exam.questions.length).fill(null);
-   exam.questions.forEach((q,i)=>{const group=el('fieldset','',form);el('legend',(i+1)+'. '+q.prompt+' ('+q.weight+'점)',group);q.choices.forEach((choice,j)=>{const l=el('label','',group),r=el('input','',l);r.type='radio';r.name='q'+i;r.checked=answers[i]===j;r.onchange=()=>answers[i]=j;l.append(' '+choice)})});
+   exam.questions.forEach((q,i)=>{const group=el('fieldset','',form);el('legend',(i+1)+'. '+q.prompt+' ('+q.weight+'점)',group);if(q.kind==='주관식'){const a=input(group,'답안',answers[i]??'');a.oninput=()=>answers[i]=a.value;return}q.choices.forEach((choice,j)=>{const l=el('label','',group),r=el('input','',l);r.type='radio';r.name='q'+i;r.checked=answers[i]===j;r.onchange=()=>answers[i]=j;l.append(' '+choice)})});
    button(form,'임시 저장',action(async()=>{await rpc('answer_school_exam',{eid:exam.id,choices:answers,finish:false});status.textContent='답안을 저장했습니다.'}));
-   button(form,'최종 제출',action(async()=>{if(answers.includes(null))throw Error('모든 문항에 답하세요.');if(!confirm('답안을 최종 제출할까요?'))return;await rpc('answer_school_exam',{eid:exam.id,choices:answers,finish:true});await rerender()}));
+   button(form,'최종 제출',action(async()=>{if(answers.some(v=>v==null||String(v).trim()===''))throw Error('모든 문항에 답하세요.');if(!confirm('답안을 최종 제출할까요?'))return;await rpc('answer_school_exam',{eid:exam.id,choices:answers,finish:true});await rerender()}));
   })
  }
  }catch(err){status.textContent=err.message}

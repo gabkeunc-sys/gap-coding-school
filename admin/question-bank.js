@@ -25,34 +25,6 @@ function field(parent, label, value, update, multiline = false) {
   node.oninput = () => update(node.value);
   return node;
 }
-function runPython(code, inputs) {
-  return new Promise((resolve, reject) => {
-    const frame = document.createElement('iframe');
-    frame.hidden = true;
-    frame.setAttribute('sandbox', 'allow-scripts');
-    const channel = new MessageChannel();
-    function end() {
-      clearTimeout(timeout);
-      window.removeEventListener('message', ready);
-      channel.port1.close();
-      frame.remove();
-    }
-    function ready(event) {
-      if (event.source !== frame.contentWindow || !event.data?.runnerReady) return;
-      window.removeEventListener('message', ready);
-      frame.contentWindow.postMessage({code, inputs}, '*', [channel.port2]);
-    }
-    channel.port1.onmessage = ({data}) => {
-      end();
-      if (data.error) reject(Error(data.error));
-      else resolve(data.outputs);
-    };
-    const timeout = setTimeout(() => { end(); reject(Error('실행 시간이 초과되었습니다.')); }, 90000);
-    window.addEventListener('message', ready);
-    frame.src = '../runner.html';
-    document.body.append(frame);
-  });
-}
 export function openBank(root, db) {
   if (root.dataset.started) return;
   root.dataset.started = 'true';
@@ -67,7 +39,7 @@ export function openBank(root, db) {
     const filters = element(root, 'div', '', 'bank-filters');
     const search = field(filters, '문제 검색', query, value => { query = value; draw(); });
     search.placeholder = '제목 또는 챕터';
-    const type = select(filters, '유형', ['전체 유형','객관식','파이썬'], kind);
+    const type = select(filters, '유형', ['전체 유형','객관식','주관식'], kind);
     const state = select(filters, '상태', ['전체 상태','작성 중','등록'], status);
     type.onchange = () => { kind = type.value; draw(); };
     state.onchange = () => { status = state.value; draw(); };
@@ -97,8 +69,8 @@ export function openBank(root, db) {
     root.replaceChildren();
     const q = structuredClone(row?.content || {kind:'객관식',chapter:'',title:'',prompt:'',explanation:''});
     q.choices ??= ['','','','']; q.key ??= 0;
-    q.cases ??= [{input:'',output:''}];
-    let verified = '', dirty = false, busy = false;
+    q.answer ??= '';
+    let dirty = false, busy = false;
     const head = element(root,'div','','bank-head');
     element(head,'h1',row?'문제 수정':'문제 등록');
     button(head,'목록',() => { if (!busy && (!dirty || confirm('저장하지 않은 내용을 닫을까요?'))) list(); });
@@ -110,8 +82,8 @@ export function openBank(root, db) {
     button(tabs,'입력 화면',()=>tab('input')); button(tabs,'출력 화면',()=>tab('preview')); tab('input');
     element(form,'h2','입력 화면');
     const change = (key,value) => { q[key]=value; changed(); };
-    function changed() { dirty=true; verified=''; message.textContent=''; renderPreview(); }
-    const type = select(form,'유형',['객관식','파이썬'],q.kind);
+    function changed() { dirty=true; message.textContent=''; renderPreview(); }
+    const type = select(form,'유형',['객관식','주관식'],q.kind);
     type.onchange=()=>{q.kind=type.value; renderType(); changed();};
     field(form,'챕터',q.chapter,v=>change('chapter',v));
     field(form,'제목',q.title,v=>change('title',v));
@@ -121,26 +93,16 @@ export function openBank(root, db) {
     const actions = element(root,'div','','bank-actions');
     const message = element(actions,'span');
     message.setAttribute('role','status');
-    const testButton = button(actions,'정답 검증',verify);
     button(actions,'임시 저장',()=>save('작성 중'));
     button(actions,'등록 저장',()=>save('등록'),true);
     function renderType() {
       details.replaceChildren();
-      testButton.hidden=q.kind!=='파이썬';
       if (q.kind==='객관식') {
         q.choices.forEach((v,i)=>field(details,'보기 '+(i+1),v,s=>{q.choices[i]=s;changed();}));
         const key=select(details,'정답 번호',['1','2','3','4'],String(q.key+1));
         key.onchange=()=>change('key',Number(key.value)-1);
       } else {
-        field(details,'시작 코드',q.starter,v=>change('starter',v),true);
-        field(details,'정답 코드',q.reference,v=>change('reference',v),true);
-        q.cases.forEach((c,i)=>{
-          const box=element(details,'fieldset'); element(box,'legend',i?'채점 사례 '+(i+1):'공개 예제');
-          field(box,'입력',c.input,v=>{c.input=v;changed();},true);
-          field(box,'기대 출력',c.output,v=>{c.output=v;changed();},true);
-          if(i)button(box,'사례 삭제',()=>{q.cases.splice(i,1);renderType();changed();});
-        });
-        button(details,'＋ 채점 사례',()=>{q.cases.push({input:'',output:''});renderType();changed();});
+        field(details,'정답',q.answer,v=>change('answer',v));
       }
     }
     function renderPreview() {
@@ -152,26 +114,13 @@ export function openBank(root, db) {
       if(q.kind==='객관식') {
         q.choices.forEach((v,i)=>{const label=element(preview,'label','','bank-option');const radio=element(label,'input'); radio.type='radio'; radio.name='preview-choice';label.append((i+1)+'. '+v);});
       } else {
-        for(const [label,v] of [['시작 코드',q.starter],['예제 입력',q.cases[0].input],['예제 출력',q.cases[0].output]]) {
-          element(preview,'h4',label);element(preview,'pre',v||'');
-        }
+        const answer = field(preview,'답안','',()=>{});
+        answer.placeholder='답을 입력하세요';
       }
     }
     function lock(value) {
       busy=value;
       for(const control of root.querySelectorAll('input,textarea,select,button')) control.disabled=value;
-    }
-    async function verify(){
-      if(busy)return;
-      if(!q.reference?.trim()){message.textContent='정답 코드를 입력하세요.';return;}
-      lock(true); verified='';message.textContent='파이썬 실행 중…';
-      try {
-        const outputs=await runPython(q.reference,q.cases.map(c=>c.input));
-        const normalize=s=>s.replace(/\r\n/g,'\n').replace(/\n$/,'');
-        const errors=outputs.flatMap((o,i)=>o.ok&&normalize(o.text)===normalize(q.cases[i].output)?[]:[(i+1)+'번 사례 · 실행 결과 '+o.text]);
-        if(errors.length) throw Error(errors.join('\n'));
-        verified=JSON.stringify(q);message.textContent=q.cases.length+'개 사례 통과';
-      } catch(e){message.textContent=e.message;}finally{lock(false);}
     }
     async function save(state){
       if(busy)return;
@@ -180,11 +129,11 @@ export function openBank(root, db) {
         if(state==='등록'){
           if(!q.chapter.trim()||!q.prompt.trim()||!q.explanation.trim())throw Error('챕터, 문제, 정답 해설을 입력하세요.');
           if(q.kind==='객관식'&&q.choices.some(v=>!v.trim()))throw Error('보기 네 개를 입력하세요.');
-          if(q.kind==='파이썬'&&verified!==JSON.stringify(q))throw Error('정답 검증을 먼저 실행하세요.');
+          if(q.kind==='주관식'&&!q.answer.trim())throw Error('정답을 입력하세요.');
         }
         lock(true);
         const content={...q};
-        for(const k of (q.kind==='객관식'?['starter','reference','cases']:['choices','key'])) delete content[k];
+        for(const k of (q.kind==='객관식'?['answer']:['choices','key'])) delete content[k];
         const bank=db.from('question_bank');
         const write=row?bank.update({content,status:state,revision:row.revision+1}).eq('id',row.id).eq('revision',row.revision):bank.insert({content,status:state});
         const {data,error}=await write.select('id').maybeSingle();
