@@ -1,0 +1,476 @@
+[
+  {
+    "id": "numbers",
+    "title": "입력과 수 연산",
+    "overview": "input()은 한 줄을 문자열로 읽습니다. 수량이나 금액을 계산할 때는 int()로 변환합니다. /는 나눗셈, //는 몫, %는 나머지를 구합니다. 식이 복잡하면 괄호로 계산 순서를 나타낼 수 있습니다.",
+    "examples": [
+      {
+        "heading": "입력한 숫자에 1 더하기",
+        "body": "문자열 \"9\"를 정수 9로 바꿔야 덧셈의 결과로 10을 얻습니다.",
+        "code": "n = int(input())\nprint(n + 1)",
+        "input": "9",
+        "output": "10"
+      },
+      {
+        "lesson": "quantity",
+        "heading": "두 줄의 수량 곱하기",
+        "body": "상자 3개에 각각 8개씩 담으면 8 + 8 + 8 = 24개입니다. input()을 두 번 호출해 각 줄을 정수로 읽습니다. 상자가 0개면 총수량도 0입니다.",
+        "code": "boxes = int(input())\ncount = int(input())\nprint(boxes * count)",
+        "input": "3\n8",
+        "output": "24"
+      },
+      {
+        "heading": "묶음 수와 남은 수량",
+        "body": "17개를 5개씩 묶으면 3묶음이 완성되고 2개가 남습니다.",
+        "code": "n = int(input())\nprint(n // 5, n % 5)",
+        "input": "17",
+        "output": "3 2"
+      },
+      {
+        "heading": "괄호로 합산 순서 정하기",
+        "body": "단가 700원에 포장비 100원을 먼저 더한 뒤 주문 개수 3을 곱합니다.",
+        "code": "count = int(input())\nprint((700 + 100) * count)",
+        "input": "3",
+        "output": "2400"
+      },
+      {
+        "heading": "소수점 한 자리로 평균 표시하기",
+        "body": "/로 두 측정값의 평균을 구합니다. :.1f는 출력할 소수 자릿수를 한 자리로 정합니다.",
+        "code": "a, b = map(int, input().split())\nprint(f\"{(a + b) / 2:.1f}\")",
+        "input": "3 4",
+        "output": "3.5"
+      }
+    ]
+  },
+  {
+    "id": "strings",
+    "title": "문자열",
+    "overview": "문자열은 순서가 있는 문자들의 모음입니다. 인덱스는 0부터 시작하고 슬라이스의 끝 인덱스는 포함하지 않습니다. 문자열 메서드는 원본을 바꾸지 않고 결과를 반환합니다.",
+    "examples": [
+      {
+        "heading": "첫 문자와 마지막 문자",
+        "body": "인덱스 0은 첫 문자, -1은 마지막 문자입니다. 빈 문자열에는 이 인덱스를 쓸 수 없습니다.",
+        "code": "word = input()\nprint(word[0], word[-1])",
+        "input": "SEOUL",
+        "output": "S L"
+      },
+      {
+        "heading": "코드 앞 세 글자 자르기",
+        "body": "[:3]은 인덱스 0, 1, 2의 문자만 가져옵니다.",
+        "code": "code = input()\nprint(code[:3])",
+        "input": "SEL-104",
+        "output": "SEL"
+      },
+      {
+        "lesson": "label",
+        "heading": "양끝 공백과 대소문자",
+        "body": "입력에서 seoul 앞뒤의 공백을 strip()으로 제거한 뒤 upper()를 적용하면 SEOUL입니다. 문자열 내부의 공백과 숫자는 그대로 둡니다.",
+        "code": "code = input()\nprint(code.strip().upper())",
+        "input": "  seoul  ",
+        "output": "SEOUL"
+      },
+      {
+        "heading": "구분자로 나눈 뒤 결합하기",
+        "body": "split(\",\")으로 세 항목을 나누고 join으로 사이에 슬래시를 넣습니다.",
+        "code": "items = input().split(\",\")\nprint(\"/\".join(items))",
+        "input": "사과,배,귤",
+        "output": "사과/배/귤"
+      },
+      {
+        "heading": "일부 문자 치환하기",
+        "body": "replace는 일치하는 하이픈을 모두 밑줄로 바꾼 새 문자열을 반환합니다.",
+        "code": "code = input()\nprint(code.replace(\"-\", \"_\"))",
+        "input": "A-10-2",
+        "output": "A_10_2"
+      }
+    ]
+  },
+  {
+    "id": "conditions",
+    "title": "조건문",
+    "overview": "조건식의 결과는 True 또는 False입니다. if, elif, else는 위에서부터 조건을 검사해 처음 맞는 블록 하나를 실행합니다. 경계값에서 등호를 포함하는지 점검하세요.",
+    "examples": [
+      {
+        "lesson": "threshold",
+        "heading": "경계값 30000원",
+        "body": "30000원은 무료 배송에 포함됩니다. 29999원은 유료입니다. 두 경우를 가르는 조건은 amount >= 30000입니다.",
+        "code": "amount = int(input())\nif amount >= 30000:\n    print('무료')\nelse:\n    print('유료')",
+        "input": "30000",
+        "output": "무료"
+      },
+      {
+        "heading": "양수·음수·영 구분",
+        "body": "0은 양수와 음수 조건을 모두 통과하지 않아 else 블록에서 처리됩니다.",
+        "code": "n = int(input())\nif n > 0:\n    print(\"양수\")\nelif n < 0:\n    print(\"음수\")\nelse:\n    print(\"영\")",
+        "input": "0",
+        "output": "영"
+      },
+      {
+        "heading": "구간에 속하는지 확인하기",
+        "body": "연속 비교 0 <= n < 10은 양 끝 조건을 함께 검사합니다. 10은 범위 밖입니다.",
+        "code": "n = int(input())\nprint(\"범위 안\" if 0 <= n < 10 else \"범위 밖\")",
+        "input": "10",
+        "output": "범위 밖"
+      },
+      {
+        "heading": "두 조건을 동시에 만족하기",
+        "body": "and는 양쪽 조건이 모두 참일 때 참입니다. 재고가 충분하고 주문량이 양수여야 출고합니다.",
+        "code": "stock, order = map(int, input().split())\nif order > 0 and stock >= order:\n    print(\"출고\")\nelse:\n    print(\"보류\")",
+        "input": "5 5",
+        "output": "출고"
+      },
+      {
+        "heading": "여러 상태 중 하나인지 검사하기",
+        "body": "in은 입력 상태가 지정한 튜플의 항목 중 하나와 같은지 검사합니다.",
+        "code": "state = input()\nprint(\"진행 중\" if state in (\"접수\", \"포장\") else \"기타\")",
+        "input": "포장",
+        "output": "진행 중"
+      }
+    ]
+  },
+  {
+    "id": "loops",
+    "title": "반복문과 range",
+    "overview": "for는 값들을 차례로 꺼냅니다. range(start, stop, step)은 stop을 제외합니다. 누적값은 반복 전에 한 번 초기화하고 반복 안에서 갱신합니다. while은 조건이 참인 동안 블록을 실행합니다.",
+    "examples": [
+      {
+        "heading": "range(5)의 값과 합",
+        "body": "입력 5로 range(5)를 만들면 0부터 4까지만 나옵니다. 이때 합은 10입니다.",
+        "code": "n = int(input())\nprint(list(range(n)))\nprint(sum(range(n)))",
+        "input": "5",
+        "output": "[0, 1, 2, 3, 4]\n10"
+      },
+      {
+        "lesson": "range",
+        "heading": "range의 끝값과 누적 합",
+        "body": "range(5)는 0, 1, 2, 3, 4를 만듭니다. 이 다섯 수의 합은 10입니다. 코드에 0+1+2+3+4만 직접 쓰면 input()을 호출하지 않으므로 입력 칸의 숫자를 바꿔도 결과는 10입니다. 이 문제는 1부터 5까지 양 끝을 포함하므로 range(1, 6)을 씁니다. total은 0 → 1 → 3 → 6 → 10 → 15로 바뀝니다. 시작 코드의 range(1, n)은 n을 빼고 더합니다.",
+        "code": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)",
+        "input": "5",
+        "output": "15"
+      },
+      {
+        "lesson": "even",
+        "heading": "짝수만 골라 누적하기",
+        "body": "6 이하의 양의 짝수는 2, 4, 6이므로 합은 12입니다. range(2, n + 1, 2)는 2부터 두 칸씩 진행합니다. n이 1이면 반복이 한 번도 실행되지 않아 합은 0입니다.",
+        "code": "n = int(input())\ntotal = 0\nfor i in range(2, n + 1, 2):\n    total += i\nprint(total)",
+        "input": "6",
+        "output": "12"
+      },
+      {
+        "heading": "while로 역순 세기",
+        "body": "매회 n을 1 줄이면 3, 2, 1을 출력하고 n이 0일 때 멈춥니다.",
+        "code": "n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1",
+        "input": "3",
+        "output": "3\n2\n1"
+      },
+      {
+        "heading": "첫 음수에서 반복 중단하기",
+        "body": "break는 가장 가까운 반복문을 끝냅니다. -1 뒤의 20은 합계에 들어가지 않습니다.",
+        "code": "total = 0\nfor n in map(int, input().split()):\n    if n < 0:\n        break\n    total += n\nprint(total)",
+        "input": "3 4 -1 20",
+        "output": "7"
+      }
+    ]
+  },
+  {
+    "id": "lists",
+    "title": "리스트",
+    "overview": "리스트에는 여러 값을 순서대로 보관합니다. append로 항목을 추가하고 인덱스나 슬라이스로 일부를 읽습니다. 입력을 split()으로 나누면 각 항목은 문자열이므로 수치 계산 전에 변환합니다.",
+    "examples": [
+      {
+        "heading": "목록 끝에 추가하기",
+        "body": "append는 기존 리스트 끝에 한 항목을 붙입니다. len은 추가한 뒤의 항목 수입니다.",
+        "code": "items = [\"연필\", \"지우개\"]\nitems.append(input())\nprint(len(items), items[-1])",
+        "input": "자",
+        "output": "3 자"
+      },
+      {
+        "lesson": "list",
+        "heading": "정수로 비교하는 최댓값",
+        "body": "3, 12, 5를 정수로 비교하면 가장 큰 값은 12입니다. split() 직후에는 문자열이므로 비교 전에 int로 변환합니다. 음수만 있어도 입력값 가운데 최댓값을 고릅니다.",
+        "code": "items = [int(value) for value in input().split()]\nprint(max(items))",
+        "input": "3 12 5",
+        "output": "12"
+      },
+      {
+        "heading": "뒤에서 두 항목 꺼내기",
+        "body": "[-2:]는 끝에서 두 번째 항목부터 마지막까지의 새 리스트를 만듭니다.",
+        "code": "items = input().split()\nprint(*items[-2:])",
+        "input": "A B C D",
+        "output": "C D"
+      },
+      {
+        "heading": "조건에 맞는 리스트 만들기",
+        "body": "리스트 컴프리헨션의 if 조건을 만족하는 수만 새 목록에 담습니다.",
+        "code": "nums = list(map(int, input().split()))\nprint([n for n in nums if n > 0])",
+        "input": "-1 3 0 7",
+        "output": "[3, 7]"
+      },
+      {
+        "heading": "원본 순서를 두고 정렬하기",
+        "body": "sorted는 정렬된 새 리스트를 반환하므로 처음 입력한 순서도 출력할 수 있습니다.",
+        "code": "nums = list(map(int, input().split()))\nprint(sorted(nums))\nprint(nums)",
+        "input": "9 2 4",
+        "output": "[2, 4, 9]\n[9, 2, 4]"
+      }
+    ]
+  },
+  {
+    "id": "dicts",
+    "title": "딕셔너리",
+    "overview": "딕셔너리는 키로 값을 찾습니다. 같은 키에 값을 대입하면 기존 값이 바뀝니다. get으로 키가 없을 때의 기본값을 정하고 items로 키와 값을 함께 순회합니다.",
+    "examples": [
+      {
+        "heading": "키로 단가 조회하기",
+        "body": "문자열 품목명을 키로 써서 등록된 단가를 읽습니다.",
+        "code": "prices = {\"사과\": 800, \"배\": 1200}\nprint(prices[input()])",
+        "input": "배",
+        "output": "1200"
+      },
+      {
+        "heading": "미등록 품목의 기본값",
+        "body": "get의 두 번째 인수를 0으로 주면 없는 키를 읽어도 예외 없이 0을 얻습니다.",
+        "code": "stock = {\"A\": 7}\nprint(stock.get(input(), 0))",
+        "input": "B",
+        "output": "0"
+      },
+      {
+        "lesson": "dict",
+        "heading": "품목의 등장 횟수",
+        "body": "A B A를 순서대로 세면 A는 2회, B는 1회입니다. 두 번째 줄에서 지정한 품목의 횟수를 출력합니다. 목록에 없는 키는 get(target, 0)으로 0을 반환합니다.",
+        "code": "items = input().split()\ntarget = input()\ncounts = {}\nfor item in items:\n    counts[item] = counts.get(item, 0) + 1\nprint(counts.get(target, 0))",
+        "input": "A B A\nA",
+        "output": "2"
+      },
+      {
+        "heading": "재고 갱신하기",
+        "body": "기존 수량을 읽고 입고 수량을 더한 값을 같은 키에 저장합니다.",
+        "code": "stock = {\"A\": 5}\nstock[\"A\"] += int(input())\nprint(stock[\"A\"])",
+        "input": "3",
+        "output": "8"
+      },
+      {
+        "heading": "모든 품목의 재고액 합산하기",
+        "body": "items()의 각 쌍에서 품목과 수량을 꺼내 단가에 수량을 곱한 뒤 합칩니다.",
+        "code": "prices = {\"A\": 5, \"B\": 3}\ncounts = {\"A\": 2, \"B\": 4}\nprint(sum(prices[k] * n for k, n in counts.items()))",
+        "input": "",
+        "output": "22"
+      }
+    ]
+  },
+  {
+    "id": "functions",
+    "title": "함수",
+    "overview": "def는 매개변수와 수행할 연산을 정의합니다. 호출할 때 인수가 매개변수에 전달되고 return 값이 호출 위치로 돌아옵니다. 함수를 정의하는 것만으로는 본문이 실행되지 않습니다.",
+    "examples": [
+      {
+        "heading": "반환값을 다음 계산에 쓰기",
+        "body": "함수가 반환한 8에 호출 위치에서 1을 더합니다.",
+        "code": "def twice(n):\n    return n * 2\n\nprint(twice(int(input())) + 1)",
+        "input": "4",
+        "output": "9"
+      },
+      {
+        "lesson": "function",
+        "heading": "시간을 분으로 환산하기",
+        "body": "2시간은 120분입니다. 여기에 15분을 더해 135를 반환합니다. 함수 안에서 return으로 계산값을 돌려주고 호출한 곳에서 출력합니다.",
+        "code": "def to_minutes(hours, minutes):\n    return hours * 60 + minutes\n\nh = int(input())\nm = int(input())\nprint(to_minutes(h, m))",
+        "input": "2\n15",
+        "output": "135"
+      },
+      {
+        "heading": "기본 인수로 배송비 정하기",
+        "body": "fee를 생략한 호출에는 기본값 3000을 사용합니다. 값을 넘긴 호출에는 지정한 값이 적용됩니다.",
+        "code": "def charge(price, fee=3000):\n    return price + fee\n\nprint(charge(10000), charge(10000, 0))",
+        "input": "",
+        "output": "13000 10000"
+      },
+      {
+        "heading": "두 값을 반환하고 나누어 받기",
+        "body": "쉼표로 반환한 몫과 나머지를 두 변수에 순서대로 받습니다.",
+        "code": "def pack(n):\n    return n // 6, n % 6\n\nboxes, spare = pack(int(input()))\nprint(boxes, spare)",
+        "input": "14",
+        "output": "2 2"
+      },
+      {
+        "heading": "조건에 따라 일찍 반환하기",
+        "body": "0 이하이면 첫 return에서 종료됩니다. 양수일 때만 단가 계산까지 진행합니다.",
+        "code": "def cost(count):\n    if count <= 0:\n        return 0\n    return count * 500\n\nprint(cost(-2), cost(3))",
+        "input": "",
+        "output": "0 1500"
+      }
+    ]
+  },
+  {
+    "id": "errors",
+    "title": "예외 처리",
+    "overview": "try 블록에서 예외가 발생하면 일치하는 except 블록으로 이동합니다. 성공했을 때만 else가 실행되고 finally는 성공과 실패 양쪽에서 실행됩니다. 변환 오류와 계산 오류를 구분하면 처리 결과를 명확하게 설명할 수 있습니다.",
+    "examples": [
+      {
+        "lesson": "error",
+        "heading": "정수 변환과 ValueError",
+        "body": "문자열 12는 정수 12로 변환됩니다. abc처럼 정수로 해석할 수 없는 입력은 ValueError를 발생시키므로 예외 처리에서 오류를 출력합니다. 음수도 정수입니다.",
+        "code": "value = input()\ntry:\n    print(int(value))\nexcept ValueError:\n    print('오류')",
+        "input": "12",
+        "output": "12"
+      },
+      {
+        "heading": "0으로 나누는 오류 처리하기",
+        "body": "분모가 0일 때 발생하는 ZeroDivisionError를 지정해서 처리합니다.",
+        "code": "n = int(input())\ntry:\n    print(12 // n)\nexcept ZeroDivisionError:\n    print(\"분모는 0입니다\")",
+        "input": "0",
+        "output": "분모는 0입니다"
+      },
+      {
+        "heading": "정상 변환 뒤에만 계산하기",
+        "body": "else는 try에서 예외가 발생하지 않았을 때 실행됩니다.",
+        "code": "try:\n    n = int(input())\nexcept ValueError:\n    print(\"변환 실패\")\nelse:\n    print(n * 2)",
+        "input": "7",
+        "output": "14"
+      },
+      {
+        "heading": "처리가 끝났음을 출력하기",
+        "body": "변환에 실패해 except가 실행된 다음에도 finally에서 종료 문구를 출력합니다.",
+        "code": "try:\n    print(int(input()))\nexcept ValueError:\n    print(\"변환 실패\")\nfinally:\n    print(\"처리 종료\")",
+        "input": "x",
+        "output": "변환 실패\n처리 종료"
+      },
+      {
+        "heading": "잘못된 입력을 건너뛰기",
+        "body": "변환에 실패한 항목에서 continue하면 다음 항목으로 넘어가고 유효한 정수만 합산합니다.",
+        "code": "total = 0\nfor word in input().split():\n    try:\n        total += int(word)\n    except ValueError:\n        continue\nprint(total)",
+        "input": "2 x 5",
+        "output": "7"
+      }
+    ]
+  },
+  {
+    "id": "files",
+    "title": "텍스트 파일",
+    "overview": "open에 경로와 모드를 전달합니다. w는 새로 쓰기, a는 이어 쓰기, r은 읽기입니다. with 블록이 끝나면 파일이 닫힙니다. 여러 줄을 저장하려면 줄바꿈 문자도 써야 합니다.",
+    "examples": [
+      {
+        "lesson": "file",
+        "heading": "저장한 문장 다시 읽기",
+        "body": "서울을 note.txt에 쓴 다음 쓰기 블록을 끝냅니다. 같은 파일을 읽기 모드로 다시 열면 저장했던 서울을 읽을 수 있습니다. 한글을 위해 두 모드에서 UTF-8을 사용합니다.",
+        "code": "message = input()\nwith open('note.txt', 'w', encoding='utf-8') as f:\n    f.write(message)\nwith open('note.txt', encoding='utf-8') as f:\n    print(f.read())",
+        "input": "서울",
+        "output": "서울"
+      },
+      {
+        "heading": "두 줄 기록하고 나누어 읽기",
+        "body": "줄바꿈으로 구분해 저장한 뒤 splitlines()로 읽으면 줄바꿈을 제외한 두 항목이 됩니다.",
+        "code": "with open(\"rows.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"서울\\n부산\\n\")\nwith open(\"rows.txt\", encoding=\"utf-8\") as f:\n    print(f.read().splitlines())",
+        "input": "",
+        "output": "['서울', '부산']"
+      },
+      {
+        "heading": "기록 끝에 이어 쓰기",
+        "body": "a 모드는 기존 내용을 보존하고 파일 끝에 씁니다.",
+        "code": "with open(\"log.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"접수 \")\nwith open(\"log.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"완료\")\nwith open(\"log.txt\", encoding=\"utf-8\") as f:\n    print(f.read())",
+        "input": "",
+        "output": "접수 완료"
+      },
+      {
+        "heading": "줄 단위로 읽어 합산하기",
+        "body": "파일을 순회하면 한 번에 한 줄씩 읽습니다. int는 각 줄 끝의 줄바꿈을 허용합니다.",
+        "code": "with open(\"nums.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"12\\n8\\n\")\nwith open(\"nums.txt\", encoding=\"utf-8\") as f:\n    print(sum(int(line) for line in f))",
+        "input": "",
+        "output": "20"
+      },
+      {
+        "heading": "빈 파일 판별하기",
+        "body": "빈 파일을 read()로 읽으면 빈 문자열이므로 길이는 0입니다.",
+        "code": "with open(\"empty.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"\")\nwith open(\"empty.txt\", encoding=\"utf-8\") as f:\n    print(len(f.read()))",
+        "input": "",
+        "output": "0"
+      }
+    ]
+  },
+  {
+    "id": "classes",
+    "title": "클래스와 객체",
+    "overview": "클래스는 객체가 보관할 속성과 동작할 메서드를 정의합니다. __init__에서 시작 상태를 설정하고 self를 통해 현재 객체에 접근합니다. 같은 클래스로 만든 객체도 각자의 인스턴스 속성을 가집니다.",
+    "examples": [
+      {
+        "heading": "객체를 만들고 속성 읽기",
+        "body": "생성자 인수 A를 인스턴스의 code 속성에 저장합니다.",
+        "code": "class Item:\n    def __init__(self, code):\n        self.code = code\n\nitem = Item(input())\nprint(item.code)",
+        "input": "A",
+        "output": "A"
+      },
+      {
+        "lesson": "class",
+        "heading": "객체에 수량 저장하기",
+        "body": "생성자에서 초기 수량 3을 self.quantity에 저장합니다. 같은 객체에 4를 입고하면 속성값은 7이 됩니다. 입고 수량이 0이면 초기값이 그대로 남습니다.",
+        "code": "class Stock:\n    def __init__(self, quantity):\n        self.quantity = quantity\n\n    def receive(self, added):\n        self.quantity += added\n\nstock = Stock(int(input()))\nstock.receive(int(input()))\nprint(stock.quantity)",
+        "input": "3\n4",
+        "output": "7"
+      },
+      {
+        "heading": "두 객체의 상태 비교하기",
+        "body": "같은 클래스로 만든 두 카운터 가운데 첫 번째의 값만 올립니다.",
+        "code": "class Counter:\n    def __init__(self):\n        self.n = 0\n\na, b = Counter(), Counter()\na.n += 1\nprint(a.n, b.n)",
+        "input": "",
+        "output": "1 0"
+      },
+      {
+        "heading": "속성으로 면적 계산하기",
+        "body": "area 메서드는 호출 시 현재 객체의 두 변 길이를 읽어 곱합니다.",
+        "code": "class Box:\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n\n    def area(self):\n        return self.w * self.h\n\nprint(Box(3, 4).area())",
+        "input": "",
+        "output": "12"
+      },
+      {
+        "heading": "객체를 문자열로 표시하기",
+        "body": "print가 객체를 문자열로 바꿀 때 __str__이 반환한 내용을 사용합니다.",
+        "code": "class Ticket:\n    def __init__(self, number):\n        self.number = number\n\n    def __str__(self):\n        return f\"T-{self.number:03d}\"\n\nprint(Ticket(7))",
+        "input": "",
+        "output": "T-007"
+      }
+    ]
+  },
+  {
+    "id": "patterns",
+    "title": "정규표현식",
+    "overview": "정규표현식은 문자열에서 찾을 모양을 지정합니다. search는 첫 일치, findall은 모든 일치를 찾고 fullmatch는 문자열 전체를 검사합니다. 일치하지 않은 search 결과는 None이므로 group() 호출 전에 검사합니다.",
+    "examples": [
+      {
+        "lesson": "regex",
+        "heading": "첫 번째 숫자 묶음 찾기",
+        "body": "주문 A-102 배송에서 하이픈 다음의 연속된 숫자는 102입니다. [0-9]+는 한 자리 이상의 숫자 묶음에 일치합니다. x3y42에는 두 묶음이 있으므로 첫 번째인 3을 출력합니다. 일치하는 구간이 없으면 없음을 출력합니다.",
+        "code": "import re\ntext = input()\nmatch = re.search(r'[0-9]+', text)\nprint(match.group() if match else '없음')",
+        "input": "주문 A-102 배송",
+        "output": "102"
+      },
+      {
+        "heading": "모든 숫자 묶음 꺼내기",
+        "body": "findall은 일치한 숫자 묶음을 등장 순서대로 문자열 목록에 담습니다.",
+        "code": "import re\nprint(re.findall(r\"[0-9]+\", input()))",
+        "input": "x3y42",
+        "output": "['3', '42']"
+      },
+      {
+        "heading": "코드 형식 전체 검사하기",
+        "body": "대문자 두 글자, 하이픈, 숫자 세 자리로 문자열 전체가 이루어졌는지 검사합니다.",
+        "code": "import re\nprint(bool(re.fullmatch(r\"[A-Z]{2}-[0-9]{3}\", input())))",
+        "input": "AB-007",
+        "output": "True"
+      },
+      {
+        "heading": "반복 공백 하나로 줄이기",
+        "body": "sub는 공백 문자가 한 번 이상 이어지는 각 구간을 공백 하나로 치환합니다.",
+        "code": "import re\nprint(re.sub(r\"\\s+\", \" \", input()))",
+        "input": "A   B  C",
+        "output": "A B C"
+      },
+      {
+        "heading": "그룹에서 월과 일 꺼내기",
+        "body": "괄호로 묶은 부분은 번호로 읽을 수 있습니다. 두 번째 그룹의 03은 문자열이므로 앞의 0이 유지됩니다.",
+        "code": "import re\nm = re.fullmatch(r\"([0-9]{2})/([0-9]{2})\", input())\nif m:\n    print(m.group(1), m.group(2))",
+        "input": "12/03",
+        "output": "12 03"
+      }
+    ]
+  }
+]

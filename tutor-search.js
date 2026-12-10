@@ -19,7 +19,7 @@ export function similarities(documents, query) {
     pending.set(id, finish);
     try {
       if (!worker) {
-        worker = new Worker('./retrieval-worker.js?v=1', {type:'module'});
+        worker = new Worker('./retrieval-worker.js?v=chapters1', {type:'module'});
         worker.onmessage = ({data}) => data.error ? reset() : pending.get(data.id)?.(data.scores);
         worker.onerror = reset;
       }

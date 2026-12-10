@@ -28,3 +28,19 @@ for lesson in lessons:
 assert output("total = 0+1+2+3+4\nprint(total)", "5") == "10"
 assert output("print(list(range(5)), sum(range(5)))", "") == "[0, 1, 2, 3, 4] 10"
 assert output(lessons[0]["starter"], "5") == "10"
+
+chapters = json.loads((root / "assets/chapter-rag.json").read_text())
+covered = []
+for chapter in chapters:
+    examples = chapter["examples"]
+    assert len(examples) >= 5
+    assert len({example["code"] for example in examples}) == len(examples)
+    for example in examples:
+        actual = output(example["code"], example["input"])
+        assert actual == example["output"], (chapter["id"], example["heading"], actual)
+        if "lesson" in example:
+            key = example["lesson"]
+            assert all(example[k] == v for k, v in notes[key].items())
+            covered.append(key)
+    print(chapter["title"], len(examples), "examples passed")
+assert sorted(covered) == sorted(notes)

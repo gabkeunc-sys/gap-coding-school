@@ -1,13 +1,19 @@
 import {db} from './access.js';
-import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=verified1';
-import {similarities} from './tutor-search.js';
+import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=chapters1';
+import {similarities} from './tutor-search.js?v=chapters1';
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
-const [lessons,noteContent]=await Promise.all(['./lessons.json?v=verified1','./assets/lesson-rag.json?v=1'].map(url=>fetch(url).then(r=>r.json())));
+const [lessons,chapters]=await Promise.all(['./lessons.json?v=verified1','./assets/chapter-rag.json?v=1'].map(url=>fetch(url).then(r=>r.json())));
+const corpus=notesFor(chapters,lessons);
+for(const [index,chapter] of chapters.entries()){
+ $('chapterSelect').add(new Option((index+1)+'장 · '+chapter.title,chapter.id));
+}
+$('chapterSelect').onchange=()=>showChapter($('chapterSelect').value);
+$('exampleSelect').onchange=showExample;
 const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
 let user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
 let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
@@ -117,20 +123,24 @@ async function ask(q){
  const evidence=runEvidence(current,snapshot,lastRun);
  working=true;activeHelp={q};$('ask').querySelector('button').disabled=true;
  assisted=true;localStorage.setItem(key('hint'),'1');post(q);$('question').value='';
- const corpus=notesFor(lessons,noteContent);
- const query=[q,current.unit,current.title,snapshot.code.slice(0,400)].join(' ');
+ const chapter=chapters.find(ch=>ch.id===$('chapterSelect').value);
+ const index=$('exampleSelect').selectedIndex;
+ const item=chapter.examples[index];
+ const explainRun=q==='현재 코드와 실행 결과를 설명해 주세요.';
+ const anchor=explainRun?current.id:(item.lesson || chapter.id+'.'+(index+1));
+ const query=[q,explainRun?current.title:item.heading].join(' ');
  let scores=[];
  if(!phone && m!=='rule'){
    showState('강의노트 의미 검색 중 · 첫 사용 시 임베딩 모델 준비');
    scores=await similarities(corpus.map(n=>n.text),query);
  }
  if(ticket!==epoch || lesson!==current)return;
- const notes=rankNotes(corpus,query,current.id,scores);
+ const notes=rankNotes(corpus,query,anchor,scores);
  const method=scores.length?'의미 검색':'단원·키워드 검색';
  const prompt=[
    '질문에 한국어로 답하세요. 질문을 반복하지 말고 이유와 다음 시도 한 가지를 설명하세요.',
    '문제: '+current.task,'작성 코드: '+snapshot.code.slice(0,3500),
-   '확인한 실행 사실: '+evidence,'참고 강의노트: '+notes.map(n=>n.body+'\n'+n.example).join('\n'),
+   '확인한 실행 사실: '+evidence,'참고 강의노트(예제 출력은 위 작성 코드의 실행 결과와 구분): '+notes.map(n=>n.heading+'\n'+n.body+'\n'+n.example).join('\n'),
    '질문: '+q
  ].join('\n');
  activeHelp={q,prompt,notes,method,evidence};
@@ -193,13 +203,28 @@ async function showLearning(){
 }
 function go(to){if(location.hash==='#/'+to)applyRoute();else location.hash='/'+to}
 function showNotes(){
- const note=noteContent[lesson.id];
- $('noteHeading').textContent=note.heading;$('noteBody').textContent=note.body;$('noteExample').textContent=note.code;
- $('noteInput').textContent=note.input;$('noteOutput').textContent=note.output;$('workedExample').open=false;
+ const chapter=chapters.find(ch=>ch.examples.some(ex=>ex.lesson===lesson.id));
+ showChapter(chapter.id,chapter.examples.findIndex(ex=>ex.lesson===lesson.id));
+}
+function showChapter(id,index=0){
+ const chapter=chapters.find(ch=>ch.id===id);
+ $('chapterSelect').value=id;
+ $('chapterIntro').textContent=chapter.overview;
+ $('exampleSelect').replaceChildren(...chapter.examples.map((ex,i)=>new Option((i+1)+'. '+ex.heading,i)));
+ $('exampleSelect').selectedIndex=index;
+ showExample();
+}
+function showExample(){
+ const chapter=chapters.find(ch=>ch.id===$('chapterSelect').value);
+ const item=chapter.examples[$('exampleSelect').selectedIndex];
+ $('noteHeading').textContent=item.heading;$('noteBody').textContent=item.body;
+ $('noteExample').textContent=item.code;$('noteInput').textContent=item.input||'(입력 없음)';
+ $('noteOutput').textContent=item.output;
+ $('workedExample').open=true;
 }
 function focusPanel(target){
  if(target==='ask')toggle(false);
- const el=$(target==='ask'?'question':target==='notes'?'lesson':'code');
+ const el=$(target==='ask'?'question':target==='notes'?'chapterSelect':'code');
  if(target==='notes')document.querySelector('.inline-note').open=true;
  el.focus({preventScroll:true});
  if(matchMedia('(max-width:759px)').matches)el.scrollIntoView({block:'nearest'});

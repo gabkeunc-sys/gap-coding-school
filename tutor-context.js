@@ -1,11 +1,14 @@
 const words = text => new Set(text.toLowerCase().match(/[a-z_][a-z_0-9]*|[가-힣]{2,}/g) || []);
 
-export function notesFor(lessons, content) {
-  return lessons.map(({id, unit, title, hint}) => {
-    const {heading, body, code, input, output} = content[id];
-    const example = [code, "풀이 예제 입력", input, "풀이 예제 출력", output].join("\n");
-    return {id, heading, body, example, hint, text: [unit, title, heading, body, example].join('\n')};
-  });
+export function notesFor(chapters, lessons) {
+  const hints = new Map(lessons.map(lesson => [lesson.id, lesson.hint]));
+  return chapters.flatMap(chapter => chapter.examples.map((item, index) => {
+    const id = item.lesson || chapter.id + '.' + (index + 1);
+    const example = [item.code, '예제 입력', item.input || '(입력 없음)', '예제 출력', item.output].join('\n');
+    const heading = chapter.title + ' · ' + item.heading;
+    return {id, heading, body:item.body, example, hint:hints.get(id) || '',
+      text:[heading, chapter.overview, item.body, example].join('\n')};
+  }));
 }
 
 export function rankNotes(notes, query, currentId, similarities = []) {
