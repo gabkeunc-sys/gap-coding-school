@@ -1,5 +1,5 @@
 import {db} from './access.js';
-import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=quiz1';
+import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=concepts1';
 import {similarities} from './tutor-search.js?v=chapters1';
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
@@ -7,7 +7,7 @@ import {coursePage} from './course-ui.js?v=2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
-const [lessons,chapters]=await Promise.all(['./lessons.json?v=quiz1','./assets/chapter-rag.json?v=quiz1'].map(url=>fetch(url).then(r=>r.json())));
+const [lessons,chapters]=await Promise.all(['./lessons.json?v=quiz1','./assets/chapter-rag.json?v=concepts1'].map(url=>fetch(url).then(r=>r.json())));
 const corpus=notesFor(chapters,lessons);
 for(const [index,chapter] of chapters.entries()){
  $('chapterSelect').add(new Option((index+1)+'장 · '+chapter.title,chapter.id));
@@ -219,6 +219,12 @@ function showChapter(id){
  $('chapterSelect').value=chapter.id;
  $('chapterTitle').textContent=chapter.title;
  $('chapterIntro').textContent=chapter.overview;
+ const concepts=chapter.examples.map(({concept})=>{
+   const section=document.createElement('section');
+   section.append(node('h3',concept.title),node('p',concept.text));
+   return section;
+ });
+ $('chapterConcepts').replaceChildren(...concepts);
  const blocks=chapter.examples.map((example,index)=>{
    const quiz=exerciseById.get(example.quiz||example.lesson);
    const section=document.createElement('section');section.className='lecture-example';section.id='note-'+quiz.id;

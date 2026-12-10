@@ -42,3 +42,5 @@ body #practice.help-folded{grid-template-columns:minmax(0,32fr) minmax(0,68fr) 4
 .lecture-example h2{margin:0;font-size:22px}.lecture-example pre{background:#272722;color:#fff5da;overflow:auto;padding:16px 18px;border-radius:8px;font:14px/1.65 ui-monospace,monospace}
 .lecture-io{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}.lecture-io>div{padding:10px 14px;background:#f1eadf;border-radius:6px}.lecture-io dd{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:monospace}
 .lecture-quiz{background:#fff2cd;border-left:3px solid #e09a20;padding:15px 18px;border-radius:6px}.lecture-quiz h3,.lecture-quiz p{margin:0 0 8px}.lecture-quiz a{font-weight:700;color:#563100}
+
+#chapterConcepts h3{margin:1.35em 0 .35em;font-size:1.05rem}#chapterConcepts p{line-height:1.75;margin:0;overflow-wrap:anywhere;word-break:keep-all}

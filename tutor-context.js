@@ -7,8 +7,9 @@ export function notesFor(chapters, lessons) {
     const quiz = quizzes.get(id);
     const example = [item.code, '예제 입력', item.input || '(입력 없음)', '예제 출력', item.output].join('\n');
     const heading = chapter.title + ' · ' + item.heading;
-    return {id, heading, body:item.body, example, hint:quiz?.hint || '',
-      text:[heading, chapter.overview, item.body, example, quiz?.task || ''].join('\n')};
+    const body = [item.concept?.title, item.concept?.text, item.body].filter(Boolean).join("\n");
+    return {id, heading, body, example, hint:quiz?.hint || '',
+      text:[heading, chapter.overview, body, example, quiz?.task || ''].join('\n')};
   }));
 }
 

@@ -10,7 +10,11 @@
         "code": "n = int(input())\nprint(n + 1)",
         "input": "9",
         "output": "10",
-        "quiz": "numbers.1"
+        "quiz": "numbers.1",
+        "concept": {
+          "title": "입력값과 자료형",
+          "text": "키보드로 9를 입력하면 input()이 돌려주는 값은 문자 '9'입니다. 자료형은 값에 어떤 연산을 적용할 수 있는지 결정합니다. '9' + '1'은 두 문자를 이어 '91'을 만들고, int('9') + 1은 정수 덧셈을 해서 10을 만듭니다. n = int(input())에서는 안쪽의 input()부터 실행한 뒤 변환 결과를 변수 n에 저장합니다."
+        }
       },
       {
         "lesson": "quantity",
@@ -18,7 +22,11 @@
         "body": "상자 3개에 각각 8개씩 담으면 8 + 8 + 8 = 24개입니다. input()을 두 번 호출해 각 줄을 정수로 읽습니다. 상자가 0개면 총수량도 0입니다.",
         "code": "boxes = int(input())\ncount = int(input())\nprint(boxes * count)",
         "input": "3\n8",
-        "output": "24"
+        "output": "24",
+        "concept": {
+          "title": "변수와 여러 줄 입력",
+          "text": "변수는 값을 다시 사용할 때 붙이는 이름입니다. input()을 두 번 호출하면 첫 호출이 첫 줄을, 다음 호출이 다음 줄을 읽습니다. 상자 수 3과 상자당 수량 8을 각각 정수로 저장하면 boxes * count는 전체 수량 24가 됩니다. print()는 계산한 값을 화면에 표시합니다."
+        }
       },
       {
         "heading": "묶음 수와 남은 수량",
@@ -26,7 +34,11 @@
         "code": "n = int(input())\nprint(n // 5, n % 5)",
         "input": "17",
         "output": "3 2",
-        "quiz": "numbers.3"
+        "quiz": "numbers.3",
+        "concept": {
+          "title": "몫과 나머지",
+          "text": "17개를 5개씩 포장하면 완성된 묶음은 3개이고 2개가 남습니다. 17 // 5는 몫을 내림한 정수 3, 17 % 5는 나머지 2입니다. 5 * 3 + 2로 원래 수량을 복원할 수 있습니다. print()에 두 값을 쉼표로 전달하면 한 줄에 공백으로 구분해 출력합니다."
+        }
       },
       {
         "heading": "괄호로 합산 순서 정하기",
@@ -34,7 +46,11 @@
         "code": "count = int(input())\nprint((700 + 100) * count)",
         "input": "3",
         "output": "2400",
-        "quiz": "numbers.4"
+        "quiz": "numbers.4",
+        "concept": {
+          "title": "계산 순서와 괄호",
+          "text": "파이썬은 곱셈을 덧셈보다 먼저 계산합니다. 700 + 100 * 3은 100과 3을 먼저 곱하고 700을 더해 1000이 됩니다. 단가 700원과 포장비 100원을 합친 금액을 세 번 적용하려면 (700 + 100) * 3으로 묶습니다. 괄호 안의 800을 먼저 구한 결과는 2400입니다."
+        }
       },
       {
         "heading": "소수점 한 자리로 평균 표시하기",
@@ -42,7 +58,11 @@
         "code": "a, b = map(int, input().split())\nprint(f\"{(a + b) / 2:.1f}\")",
         "input": "3 4",
         "output": "3.5",
-        "quiz": "numbers.5"
+        "quiz": "numbers.5",
+        "concept": {
+          "title": "한 줄의 여러 수와 출력 형식",
+          "text": "'3 4'를 split()으로 나누면 ['3', '4']가 됩니다. map(int, ...)는 각 항목을 정수로 바꾸고 a, b는 두 값을 순서대로 받습니다. /로 나눈 평균은 3.5입니다. f로 시작하는 문자열 안의 중괄호는 계산할 자리를, :.1f는 그 값을 소수점 아래 한 자리로 표시할 형식을 뜻합니다."
+        }
       }
     ]
   },
@@ -57,7 +77,11 @@
         "code": "word = input()\nprint(word[0], word[-1])",
         "input": "SEOUL",
         "output": "S L",
-        "quiz": "strings.1"
+        "quiz": "strings.1",
+        "concept": {
+          "title": "문자 위치 읽기",
+          "text": "문자열의 문자마다 위치 번호인 인덱스가 있습니다. 'SEOUL'에서 S의 인덱스는 0이고 L의 인덱스는 4입니다. 음수 인덱스는 뒤에서 세므로 -1로 마지막 문자 L을 얻습니다. 빈 문자열에는 첫 문자도 없어서 word[0]을 실행하면 IndexError가 발생합니다."
+        }
       },
       {
         "heading": "코드 앞 세 글자 자르기",
@@ -65,7 +89,11 @@
         "code": "code = input()\nprint(code[:3])",
         "input": "SEL-104",
         "output": "SEL",
-        "quiz": "strings.2"
+        "quiz": "strings.2",
+        "concept": {
+          "title": "슬라이스의 시작과 끝",
+          "text": "슬라이스 s[start:stop]은 start 위치부터 stop 바로 앞까지 잘라 새 문자열을 만듭니다. 시작을 생략하면 처음부터 읽습니다. 'SEL-104'에서 [:3]이 선택하는 인덱스는 0, 1, 2이므로 결과는 'SEL'입니다. 인덱스 3에 있는 하이픈은 다음 구간에 속합니다."
+        }
       },
       {
         "lesson": "label",
@@ -73,7 +101,11 @@
         "body": "입력에서 seoul 앞뒤의 공백을 strip()으로 제거한 뒤 upper()를 적용하면 SEOUL입니다. 문자열 내부의 공백과 숫자는 그대로 둡니다.",
         "code": "code = input()\nprint(code.strip().upper())",
         "input": "  seoul  ",
-        "output": "SEOUL"
+        "output": "SEOUL",
+        "concept": {
+          "title": "문자열 메서드와 연속 호출",
+          "text": "메서드는 값에 점을 붙여 호출하는 기능입니다. strip()은 양끝의 공백을 제거하고 upper()는 영문자를 대문자로 바꿉니다. '  seoul  '.strip().upper()는 먼저 'seoul'을 만든 다음 'SEOUL'을 만듭니다. 원래 변수를 갱신하려면 반환된 문자열을 변수에 다시 대입합니다."
+        }
       },
       {
         "heading": "구분자로 나눈 뒤 결합하기",
@@ -81,7 +113,11 @@
         "code": "items = input().split(\",\")\nprint(\"/\".join(items))",
         "input": "사과,배,귤",
         "output": "사과/배/귤",
-        "quiz": "strings.4"
+        "quiz": "strings.4",
+        "concept": {
+          "title": "분리와 결합",
+          "text": "split(',')은 쉼표를 경계로 문자열을 잘라 여러 항목을 담은 리스트를 만듭니다. '사과,배,귤'을 분리하면 세 과일 이름만 남습니다. '/'.join(items)는 각 항목 사이에만 슬래시를 넣어 '사과/배/귤'을 만듭니다. join을 호출하는 문자열이 구분자를 결정합니다."
+        }
       },
       {
         "heading": "일부 문자 치환하기",
@@ -89,7 +125,11 @@
         "code": "code = input()\nprint(code.replace(\"-\", \"_\"))",
         "input": "A-10-2",
         "output": "A_10_2",
-        "quiz": "strings.5"
+        "quiz": "strings.5",
+        "concept": {
+          "title": "문자 치환",
+          "text": "replace(찾을 문자열, 새 문자열)는 일치하는 부분을 바꾼 새 문자열을 돌려줍니다. 'A-10-2'에는 하이픈이 두 군데 있으므로 replace('-', '_')의 결과는 'A_10_2'입니다. 찾는 부분이 한 번도 없으면 반환값의 내용은 원래 문자열과 같습니다."
+        }
       }
     ]
   },
@@ -104,7 +144,11 @@
         "body": "30000원은 무료 배송에 포함됩니다. 29999원은 유료입니다. 두 경우를 가르는 조건은 amount >= 30000입니다.",
         "code": "amount = int(input())\nif amount >= 30000:\n    print('무료')\nelse:\n    print('유료')",
         "input": "30000",
-        "output": "무료"
+        "output": "무료",
+        "concept": {
+          "title": "조건식과 경계값",
+          "text": "비교식의 결과는 참(True) 또는 거짓(False)입니다. amount >= 30000에는 정확히 30000원도 포함됩니다. if 다음 콜론 아래에 들여쓴 문장이 참일 때 실행되고, 거짓이면 else 아래 문장이 실행됩니다. 기준이 맞는지 알아보려면 29999와 30000을 각각 대입해 보세요."
+        }
       },
       {
         "heading": "양수·음수·영 구분",
@@ -112,7 +156,11 @@
         "code": "n = int(input())\nif n > 0:\n    print(\"양수\")\nelif n < 0:\n    print(\"음수\")\nelse:\n    print(\"영\")",
         "input": "0",
         "output": "영",
-        "quiz": "conditions.2"
+        "quiz": "conditions.2",
+        "concept": {
+          "title": "여러 갈래 중 하나 고르기",
+          "text": "if, elif, else를 연결하면 위에서부터 조건을 검사해 처음 참인 갈래 하나를 실행합니다. 0을 입력하면 n > 0과 n < 0이 모두 거짓이어서 마지막 else에서 '영'이 출력됩니다. 앞 조건이 참이면 그 아래 elif의 조건은 검사하지 않습니다."
+        }
       },
       {
         "heading": "구간에 속하는지 확인하기",
@@ -120,7 +168,11 @@
         "code": "n = int(input())\nprint(\"범위 안\" if 0 <= n < 10 else \"범위 밖\")",
         "input": "10",
         "output": "범위 밖",
-        "quiz": "conditions.3"
+        "quiz": "conditions.3",
+        "concept": {
+          "title": "구간과 조건 표현식",
+          "text": "0 <= n < 10은 n이 0 이상이고 동시에 10 미만인지 묻습니다. 0과 9는 구간에 들어가고 10은 제외됩니다. '범위 안' if 조건 else '범위 밖'은 두 값 중 하나를 고르는 식입니다. print()는 선택된 문자열을 받아 한 번 출력합니다."
+        }
       },
       {
         "heading": "두 조건을 동시에 만족하기",
@@ -128,7 +180,11 @@
         "code": "stock, order = map(int, input().split())\nif order > 0 and stock >= order:\n    print(\"출고\")\nelse:\n    print(\"보류\")",
         "input": "5 5",
         "output": "출고",
-        "quiz": "conditions.4"
+        "quiz": "conditions.4",
+        "concept": {
+          "title": "두 조건을 결합하는 and",
+          "text": "출고하려면 주문량이 양수이고 재고가 주문량 이상이어야 합니다. and로 연결한 두 비교식이 모두 참일 때만 출고합니다. 재고 5, 주문 5라면 두 조건을 만족합니다. 주문이 0이면 재고가 충분해도 첫 조건에서 거짓이 되어 '보류'가 됩니다."
+        }
       },
       {
         "heading": "여러 상태 중 하나인지 검사하기",
@@ -136,7 +192,11 @@
         "code": "state = input()\nprint(\"진행 중\" if state in (\"접수\", \"포장\") else \"기타\")",
         "input": "포장",
         "output": "진행 중",
-        "quiz": "conditions.5"
+        "quiz": "conditions.5",
+        "concept": {
+          "title": "여러 후보에서 값 찾기",
+          "text": "('접수', '포장')은 두 값을 순서대로 담은 튜플입니다. state in (...)은 입력값이 후보 중 하나와 같은지 검사합니다. '포장'은 일치하므로 '진행 중'으로 분류하고 '배송'은 '기타'로 분류합니다. 이처럼 같은 처리를 할 상태들을 한 곳에 모을 수 있습니다."
+        }
       }
     ]
   },
@@ -151,7 +211,11 @@
         "code": "n = int(input())\nprint(list(range(n)))\nprint(sum(range(n)))",
         "input": "5",
         "output": "[0, 1, 2, 3, 4]\n10",
-        "quiz": "loops.1"
+        "quiz": "loops.1",
+        "concept": {
+          "title": "range가 만드는 정수",
+          "text": "range(stop)은 0에서 시작해 1씩 증가하며 stop 직전에 멈추는 범위를 나타냅니다. 입력이 5이면 list(range(5))로 실제 값을 펼쳐 보았을 때 [0, 1, 2, 3, 4]가 됩니다. sum()은 이 값들을 더해 10을 반환합니다. 5라는 입력은 범위의 끝을 지정합니다."
+        }
       },
       {
         "lesson": "range",
@@ -159,7 +223,11 @@
         "body": "range(5)는 0, 1, 2, 3, 4를 만듭니다. 이 다섯 수의 합은 10입니다. 코드에 0+1+2+3+4만 직접 쓰면 input()을 호출하지 않으므로 입력 칸의 숫자를 바꿔도 결과는 10입니다. 이 문제는 1부터 5까지 양 끝을 포함하므로 range(1, 6)을 씁니다. total은 0 → 1 → 3 → 6 → 10 → 15로 바뀝니다. 시작 코드의 range(1, n)은 n을 빼고 더합니다.",
         "code": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)",
         "input": "5",
-        "output": "15"
+        "output": "15",
+        "concept": {
+          "title": "끝값을 포함하는 누적 합",
+          "text": "1부터 5까지 모두 더하려면 range(1, 6)을 사용합니다. for는 이 범위에서 꺼낸 값을 차례로 i에 대입합니다. total을 반복 전에 0으로 한 번 초기화하면 total += i를 거칠 때마다 값이 1, 3, 6, 10, 15가 됩니다. 입력 n까지 포함하는 일반식은 range(1, n + 1)입니다."
+        }
       },
       {
         "lesson": "even",
@@ -167,7 +235,11 @@
         "body": "6 이하의 양의 짝수는 2, 4, 6이므로 합은 12입니다. range(2, n + 1, 2)는 2부터 두 칸씩 진행합니다. n이 1이면 반복이 한 번도 실행되지 않아 합은 0입니다.",
         "code": "n = int(input())\ntotal = 0\nfor i in range(2, n + 1, 2):\n    total += i\nprint(total)",
         "input": "6",
-        "output": "12"
+        "output": "12",
+        "concept": {
+          "title": "증가 폭과 건너뛰기",
+          "text": "range의 세 번째 인수는 다음 값으로 이동하는 폭입니다. n이 6일 때 range(2, n + 1, 2)는 2에서 시작해 2씩 증가한 2, 4, 6을 내놓습니다. 다음 값 8은 끝 경계 7을 넘으므로 반복이 끝나고 합은 12가 됩니다."
+        }
       },
       {
         "heading": "while로 역순 세기",
@@ -175,7 +247,11 @@
         "code": "n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1",
         "input": "3",
         "output": "3\n2\n1",
-        "quiz": "loops.4"
+        "quiz": "loops.4",
+        "concept": {
+          "title": "while의 조건과 갱신",
+          "text": "while은 매번 본문을 실행하기 전에 조건을 다시 검사합니다. n이 3이면 n > 0이 참이어서 3을 출력하고 n -= 1로 2를 만듭니다. 같은 순서로 2와 1을 출력한 뒤 n이 0이 되어 멈춥니다. 조건을 바꾸는 갱신을 빼면 양수에서 반복이 계속됩니다."
+        }
       },
       {
         "heading": "첫 음수에서 반복 중단하기",
@@ -183,7 +259,11 @@
         "code": "total = 0\nfor n in map(int, input().split()):\n    if n < 0:\n        break\n    total += n\nprint(total)",
         "input": "3 4 -1 20",
         "output": "7",
-        "quiz": "loops.5"
+        "quiz": "loops.5",
+        "concept": {
+          "title": "반복을 끝내는 break",
+          "text": "break를 만나면 가장 가까운 반복문을 즉시 빠져나갑니다. 3, 4, -1, 20을 읽을 때 음수 검사를 덧셈보다 앞에 두면 3과 4만 더합니다. -1에서 중단하므로 20은 처리하지 않고, 반복문 바깥의 print(total)이 7을 출력합니다."
+        }
       }
     ]
   },
@@ -198,7 +278,11 @@
         "code": "items = [\"연필\", \"지우개\"]\nitems.append(input())\nprint(len(items), items[-1])",
         "input": "자",
         "output": "3 자",
-        "quiz": "lists.1"
+        "quiz": "lists.1",
+        "concept": {
+          "title": "리스트의 순서와 변경",
+          "text": "리스트는 여러 값을 순서대로 보관하며 내용을 바꿀 수 있습니다. append('자')는 기존 목록 끝에 항목 하나를 추가합니다. ['연필', '지우개']에 추가하면 len(items)는 전체 개수 3, items[-1]은 마지막 항목 '자'입니다. append의 결과를 다시 items에 대입할 필요가 없습니다."
+        }
       },
       {
         "lesson": "list",
@@ -206,7 +290,11 @@
         "body": "3, 12, 5를 정수로 비교하면 가장 큰 값은 12입니다. split() 직후에는 문자열이므로 비교 전에 int로 변환합니다. 음수만 있어도 입력값 가운데 최댓값을 고릅니다.",
         "code": "items = [int(value) for value in input().split()]\nprint(max(items))",
         "input": "3 12 5",
-        "output": "12"
+        "output": "12",
+        "concept": {
+          "title": "리스트 컴프리헨션과 최댓값",
+          "text": "[int(value) for value in ...]는 원래 항목을 하나씩 value에 넣고 변환 결과를 새 리스트에 모으는 표현식입니다. 문자열 '3', '12', '5'를 정수로 바꾸면 max()는 수의 크기를 비교해 12를 고릅니다. 문자열 상태로 비교하면 첫 문자부터 사전식으로 비교합니다."
+        }
       },
       {
         "heading": "뒤에서 두 항목 꺼내기",
@@ -214,7 +302,11 @@
         "code": "items = input().split()\nprint(*items[-2:])",
         "input": "A B C D",
         "output": "C D",
-        "quiz": "lists.3"
+        "quiz": "lists.3",
+        "concept": {
+          "title": "슬라이스와 인수 펼치기",
+          "text": "items[-2:]는 뒤에서 두 번째 위치부터 끝까지를 새 리스트로 꺼냅니다. 네 항목 A, B, C, D에서 결과는 ['C', 'D']입니다. print()에 전달하는 인수 앞의 별표는 리스트 항목을 개별 인수로 펼칩니다. print(*items[-2:])는 print('C', 'D')처럼 C D를 출력합니다."
+        }
       },
       {
         "heading": "조건에 맞는 리스트 만들기",
@@ -222,7 +314,11 @@
         "code": "nums = list(map(int, input().split()))\nprint([n for n in nums if n > 0])",
         "input": "-1 3 0 7",
         "output": "[3, 7]",
-        "quiz": "lists.4"
+        "quiz": "lists.4",
+        "concept": {
+          "title": "조건으로 항목 거르기",
+          "text": "리스트 컴프리헨션 뒤쪽의 if는 각 항목을 결과에 포함할지 정합니다. [n for n in nums if n > 0]에 -1, 3, 0, 7을 전달하면 조건을 만족한 3과 7만 원래 순서로 남습니다. 0까지 포함하려면 비교 조건에 등호가 필요합니다."
+        }
       },
       {
         "heading": "원본 순서를 두고 정렬하기",
@@ -230,7 +326,11 @@
         "code": "nums = list(map(int, input().split()))\nprint(sorted(nums))\nprint(nums)",
         "input": "9 2 4",
         "output": "[2, 4, 9]\n[9, 2, 4]",
-        "quiz": "lists.5"
+        "quiz": "lists.5",
+        "concept": {
+          "title": "정렬 결과와 원본",
+          "text": "sorted(nums)는 항목을 오름차순으로 정렬한 새 리스트를 돌려줍니다. [9, 2, 4]를 전달하면 새 리스트는 [2, 4, 9]입니다. 그 뒤 nums를 출력하면 입력 순서 [9, 2, 4]가 유지됩니다. 입력 순서와 크기 순서를 모두 이용할 때 두 결과를 따로 보관할 수 있습니다."
+        }
       }
     ]
   },
@@ -245,7 +345,11 @@
         "code": "prices = {\"사과\": 800, \"배\": 1200}\nprint(prices[input()])",
         "input": "배",
         "output": "1200",
-        "quiz": "dicts.1"
+        "quiz": "dicts.1",
+        "concept": {
+          "title": "키로 값 조회하기",
+          "text": "딕셔너리는 키와 값을 한 쌍으로 저장합니다. {'사과': 800, '배': 1200}에서 '배'는 찾을 이름인 키이고 1200은 그 키에 대응하는 값입니다. prices['배']로 단가를 읽습니다. 등록되지 않은 키를 대괄호로 조회하면 KeyError가 발생합니다."
+        }
       },
       {
         "heading": "미등록 품목의 기본값",
@@ -253,7 +357,11 @@
         "code": "stock = {\"A\": 7}\nprint(stock.get(input(), 0))",
         "input": "B",
         "output": "0",
-        "quiz": "dicts.2"
+        "quiz": "dicts.2",
+        "concept": {
+          "title": "get과 기본값",
+          "text": "stock.get(key, 0)은 키가 있으면 저장된 수량을, 없으면 두 번째 인수인 0을 반환합니다. {'A': 7}에서 'B'를 조회하면 0입니다. 조회만으로 B가 등록되지는 않으므로, 새 품목으로 저장하려면 별도로 대입해야 합니다."
+        }
       },
       {
         "lesson": "dict",
@@ -261,7 +369,11 @@
         "body": "A B A를 순서대로 세면 A는 2회, B는 1회입니다. 두 번째 줄에서 지정한 품목의 횟수를 출력합니다. 목록에 없는 키는 get(target, 0)으로 0을 반환합니다.",
         "code": "items = input().split()\ntarget = input()\ncounts = {}\nfor item in items:\n    counts[item] = counts.get(item, 0) + 1\nprint(counts.get(target, 0))",
         "input": "A B A\nA",
-        "output": "2"
+        "output": "2",
+        "concept": {
+          "title": "빈 딕셔너리에서 횟수 세기",
+          "text": "{}로 시작해 품목 하나를 읽을 때마다 기존 횟수에 1을 더해 같은 키에 저장합니다. A, B, A 순서라면 처음 A는 기본값 0에서 1이 되고, 다음 A는 저장된 1에서 2가 됩니다. 마지막에 원하는 키 하나를 조회해 그 품목의 등장 횟수를 얻습니다."
+        }
       },
       {
         "heading": "재고 갱신하기",
@@ -269,7 +381,11 @@
         "code": "stock = {\"A\": 5}\nstock[\"A\"] += int(input())\nprint(stock[\"A\"])",
         "input": "3",
         "output": "8",
-        "quiz": "dicts.4"
+        "quiz": "dicts.4",
+        "concept": {
+          "title": "저장된 값 갱신하기",
+          "text": "stock['A'] += 3은 현재 A의 수량을 읽어 3을 더한 다음 그 키에 결과를 저장합니다. 시작 수량 5는 8이 됩니다. 이 식은 기존 값을 먼저 읽으므로 처음 등록하는 품목에는 초기값을 대입하거나 get으로 시작값을 정해야 합니다."
+        }
       },
       {
         "heading": "모든 품목의 재고액 합산하기",
@@ -277,7 +393,11 @@
         "code": "prices = {\"A\": 5, \"B\": 3}\ncounts = {\"A\": 2, \"B\": 4}\nprint(sum(prices[k] * n for k, n in counts.items()))",
         "input": "",
         "output": "22",
-        "quiz": "dicts.5"
+        "quiz": "dicts.5",
+        "concept": {
+          "title": "키와 값을 함께 순회하기",
+          "text": "counts.items()는 품목과 수량을 한 쌍씩 제공합니다. for k, n에서 k는 품목, n은 그 수량을 받습니다. prices[k] * n은 품목 하나의 재고액입니다. sum 안의 식이 각 재고액을 차례로 계산하므로 A의 5×2와 B의 3×4를 합친 22를 얻습니다."
+        }
       }
     ]
   },
@@ -292,7 +412,11 @@
         "code": "def twice(n):\n    return n * 2\n\nprint(twice(int(input())) + 1)",
         "input": "4",
         "output": "9",
-        "quiz": "functions.1"
+        "quiz": "functions.1",
+        "concept": {
+          "title": "함수 정의와 반환값",
+          "text": "def twice(n)은 계산 절차에 이름을 붙이고 입력을 받을 자리 n을 정합니다. twice(4)를 호출하는 순간 n에 4가 들어가며 return n * 2가 8을 호출 위치로 돌려줍니다. 바깥 식은 그 8에 1을 더합니다. 화면에 9를 표시하는 일은 마지막 print()가 담당합니다."
+        }
       },
       {
         "lesson": "function",
@@ -300,7 +424,11 @@
         "body": "2시간은 120분입니다. 여기에 15분을 더해 135를 반환합니다. 함수 안에서 return으로 계산값을 돌려주고 호출한 곳에서 출력합니다.",
         "code": "def to_minutes(hours, minutes):\n    return hours * 60 + minutes\n\nh = int(input())\nm = int(input())\nprint(to_minutes(h, m))",
         "input": "2\n15",
-        "output": "135"
+        "output": "135",
+        "concept": {
+          "title": "매개변수와 인수의 순서",
+          "text": "정의에 적은 hours, minutes는 매개변수이고 호출할 때 건네는 h, m의 값은 인수입니다. 위치로 전달하면 첫 값은 hours, 둘째 값은 minutes에 대응합니다. to_minutes(2, 15)는 두 시간을 120분으로 환산한 뒤 15분을 더해 135를 반환합니다."
+        }
       },
       {
         "heading": "기본 인수로 배송비 정하기",
@@ -308,7 +436,11 @@
         "code": "def charge(price, fee=3000):\n    return price + fee\n\nprint(charge(10000), charge(10000, 0))",
         "input": "",
         "output": "13000 10000",
-        "quiz": "functions.3"
+        "quiz": "functions.3",
+        "concept": {
+          "title": "인수를 생략할 때의 기본값",
+          "text": "fee=3000은 호출에서 배송비를 생략하면 사용할 값입니다. charge(10000)은 13000을 반환하고, charge(10000, 0)은 명시적으로 전달한 0을 사용해 10000을 반환합니다. 0을 전달하는 것과 인수를 생략하는 것은 서로 다른 호출입니다."
+        }
       },
       {
         "heading": "두 값을 반환하고 나누어 받기",
@@ -316,7 +448,11 @@
         "code": "def pack(n):\n    return n // 6, n % 6\n\nboxes, spare = pack(int(input()))\nprint(boxes, spare)",
         "input": "14",
         "output": "2 2",
-        "quiz": "functions.4"
+        "quiz": "functions.4",
+        "concept": {
+          "title": "여러 결과를 나누어 받기",
+          "text": "return n // 6, n % 6은 몫과 나머지를 순서대로 묶은 튜플 하나를 반환합니다. 14개를 6개씩 묶으면 결과는 (2, 2)입니다. boxes, spare = pack(14)는 첫 값을 완성 상자 수, 둘째 값을 남은 수량으로 나누어 받습니다. 이 과정을 언패킹이라고 합니다."
+        }
       },
       {
         "heading": "조건에 따라 일찍 반환하기",
@@ -324,7 +460,11 @@
         "code": "def cost(count):\n    if count <= 0:\n        return 0\n    return count * 500\n\nprint(cost(-2), cost(3))",
         "input": "",
         "output": "0 1500",
-        "quiz": "functions.5"
+        "quiz": "functions.5",
+        "concept": {
+          "title": "조기 반환과 실행 순서",
+          "text": "return을 실행하는 순간 해당 함수 호출이 끝납니다. cost(-2)는 count <= 0 조건을 만족해 즉시 0을 반환합니다. cost(3)은 조건 블록을 건너뛰고 다음 줄에서 3 * 500을 계산해 1500을 반환합니다. 두 호출은 각자 전달받은 count로 계산합니다."
+        }
       }
     ]
   },
@@ -339,7 +479,11 @@
         "body": "문자열 12는 정수 12로 변환됩니다. abc처럼 정수로 해석할 수 없는 입력은 ValueError를 발생시키므로 예외 처리에서 오류를 출력합니다. 음수도 정수입니다.",
         "code": "value = input()\ntry:\n    print(int(value))\nexcept ValueError:\n    print('오류')",
         "input": "12",
-        "output": "12"
+        "output": "12",
+        "concept": {
+          "title": "예외가 발생하는 위치",
+          "text": "예외는 실행 중 어떤 연산을 끝낼 수 없을 때 발생합니다. int('12')는 성공하지만 int('x')는 정수 표기를 해석할 수 없어 ValueError를 일으킵니다. 변환을 try 안에 두면 실패한 지점에서 나머지 try 문장을 건너뛰고 except ValueError 아래의 처리를 실행합니다."
+        }
       },
       {
         "heading": "0으로 나누는 오류 처리하기",
@@ -347,7 +491,11 @@
         "code": "n = int(input())\ntry:\n    print(12 // n)\nexcept ZeroDivisionError:\n    print(\"분모는 0입니다\")",
         "input": "0",
         "output": "분모는 0입니다",
-        "quiz": "errors.2"
+        "quiz": "errors.2",
+        "concept": {
+          "title": "오류의 종류와 처리 범위",
+          "text": "12 // 0은 몫이 정의되지 않아 ZeroDivisionError가 발생합니다. 해당 이름을 지정한 except는 이 오류를 처리해 안내문을 출력합니다. 예제에서 int(input())은 try 앞에 있으므로 'x'를 넣어 생긴 변환 오류는 이 블록이 처리할 수 없습니다. 보호할 연산의 위치도 중요합니다."
+        }
       },
       {
         "heading": "정상 변환 뒤에만 계산하기",
@@ -355,7 +503,11 @@
         "code": "try:\n    n = int(input())\nexcept ValueError:\n    print(\"변환 실패\")\nelse:\n    print(n * 2)",
         "input": "7",
         "output": "14",
-        "quiz": "errors.3"
+        "quiz": "errors.3",
+        "concept": {
+          "title": "성공한 뒤 이어지는 else",
+          "text": "try에서 정수 변환이 정상적으로 끝나면 else가 실행됩니다. 7은 정수로 바뀌므로 else에서 두 배인 14를 출력합니다. 'x'를 입력하면 except에서 '변환 실패'를 출력하고 else를 건너뜁니다. 따라서 변환에 성공한 경우에만 n으로 계산합니다."
+        }
       },
       {
         "heading": "처리가 끝났음을 출력하기",
@@ -363,7 +515,11 @@
         "code": "try:\n    print(int(input()))\nexcept ValueError:\n    print(\"변환 실패\")\nfinally:\n    print(\"처리 종료\")",
         "input": "x",
         "output": "변환 실패\n처리 종료",
-        "quiz": "errors.4"
+        "quiz": "errors.4",
+        "concept": {
+          "title": "공통 마무리와 finally",
+          "text": "finally는 try가 정상적으로 끝나거나 예외를 거친 뒤 실행되는 마무리 블록입니다. 'x'를 입력한 예제에서는 except가 '변환 실패'를 출력하고 finally가 다음 줄에 '처리 종료'를 출력합니다. 정상 정수를 입력해도 마지막 줄은 동일합니다."
+        }
       },
       {
         "heading": "잘못된 입력을 건너뛰기",
@@ -371,7 +527,11 @@
         "code": "total = 0\nfor word in input().split():\n    try:\n        total += int(word)\n    except ValueError:\n        continue\nprint(total)",
         "input": "2 x 5",
         "output": "7",
-        "quiz": "errors.5"
+        "quiz": "errors.5",
+        "concept": {
+          "title": "continue로 현재 항목 건너뛰기",
+          "text": "반복문 안의 continue는 현재 회차의 남은 처리를 생략하고 다음 항목으로 넘어갑니다. 입력 '2 x 5'에서 2는 합계에 더해지고 x의 변환은 실패합니다. 그 회차에는 대입이 완료되지 않아 합계는 2로 유지되며, 다음 항목 5까지 더해 결과는 7입니다."
+        }
       }
     ]
   },
@@ -386,7 +546,11 @@
         "body": "서울을 note.txt에 쓴 다음 쓰기 블록을 끝냅니다. 같은 파일을 읽기 모드로 다시 열면 저장했던 서울을 읽을 수 있습니다. 한글을 위해 두 모드에서 UTF-8을 사용합니다.",
         "code": "message = input()\nwith open('note.txt', 'w', encoding='utf-8') as f:\n    f.write(message)\nwith open('note.txt', encoding='utf-8') as f:\n    print(f.read())",
         "input": "서울",
-        "output": "서울"
+        "output": "서울",
+        "concept": {
+          "title": "파일 열기와 문자 인코딩",
+          "text": "open은 파일 이름과 모드를 받아 읽거나 쓸 때 사용할 파일 객체를 돌려줍니다. 'w'는 파일을 새로 쓰며 기존 내용이 있으면 비웁니다. encoding='utf-8'은 한글 같은 문자를 바이트로 저장하거나 다시 읽는 규칙입니다. with ... as f 안에서 f.write(message)로 기록하고 블록이 끝나면 파일이 닫힙니다. 모드를 생략해 다시 열면 읽기 모드입니다."
+        }
       },
       {
         "heading": "두 줄 기록하고 나누어 읽기",
@@ -394,7 +558,11 @@
         "code": "with open(\"rows.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"서울\\n부산\\n\")\nwith open(\"rows.txt\", encoding=\"utf-8\") as f:\n    print(f.read().splitlines())",
         "input": "",
         "output": "['서울', '부산']",
-        "quiz": "files.2"
+        "quiz": "files.2",
+        "concept": {
+          "title": "줄바꿈과 줄 분리",
+          "text": "write()는 전달받은 문자열을 그대로 기록하므로 줄을 나누려면 문자열 안에 줄바꿈 문자 \\n을 넣습니다. read()는 파일 전체를 문자열 하나로 읽고 splitlines()는 줄 경계에서 나누어 줄바꿈 표시를 제거합니다. 서울과 부산 뒤에 각각 줄바꿈을 기록한 예제의 결과는 두 도시 이름이 담긴 리스트입니다."
+        }
       },
       {
         "heading": "기록 끝에 이어 쓰기",
@@ -402,7 +570,11 @@
         "code": "with open(\"log.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"접수 \")\nwith open(\"log.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"완료\")\nwith open(\"log.txt\", encoding=\"utf-8\") as f:\n    print(f.read())",
         "input": "",
         "output": "접수 완료",
-        "quiz": "files.3"
+        "quiz": "files.3",
+        "concept": {
+          "title": "이어 쓰기 모드",
+          "text": "'a'는 기존 내용을 보존하고 파일 끝에 새 내용을 붙입니다. 처음에 '접수 '를 쓴 뒤 'a'로 다시 열어 '완료'를 쓰면 '접수 완료'가 됩니다. 두 단어 사이의 공백은 첫 문자열에 직접 넣은 문자입니다. 이어 쓰기가 공백이나 줄바꿈을 자동으로 추가하지는 않습니다."
+        }
       },
       {
         "heading": "줄 단위로 읽어 합산하기",
@@ -410,7 +582,11 @@
         "code": "with open(\"nums.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"12\\n8\\n\")\nwith open(\"nums.txt\", encoding=\"utf-8\") as f:\n    print(sum(int(line) for line in f))",
         "input": "",
         "output": "20",
-        "quiz": "files.4"
+        "quiz": "files.4",
+        "concept": {
+          "title": "파일을 줄 단위로 계산하기",
+          "text": "for line in f는 파일에서 한 줄씩 읽습니다. '12'와 '8'을 각 줄에 기록한 경우 int(line)이 줄 끝 공백이나 줄바꿈을 허용하므로 정수 12와 8을 얻습니다. sum은 변환된 수를 차례로 더해 20을 반환합니다. 숫자 없이 공백만 있는 줄은 정수로 바꿀 수 없습니다."
+        }
       },
       {
         "heading": "빈 파일 판별하기",
@@ -418,7 +594,11 @@
         "code": "with open(\"empty.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"\")\nwith open(\"empty.txt\", encoding=\"utf-8\") as f:\n    print(len(f.read()))",
         "input": "",
         "output": "0",
-        "quiz": "files.5"
+        "quiz": "files.5",
+        "concept": {
+          "title": "빈 문자열과 빈 파일",
+          "text": "'w'로 파일을 열어 빈 문자열 ''을 쓰면 기록된 문자가 없습니다. 다시 열어 read()를 호출하면 ''이 반환되고 len('')은 0입니다. 줄바꿈 하나라도 기록했다면 읽은 문자열의 길이는 1입니다. 파일의 존재와 파일 안의 문자 개수는 각각 따로 판단합니다."
+        }
       }
     ]
   },
@@ -433,7 +613,11 @@
         "code": "class Item:\n    def __init__(self, code):\n        self.code = code\n\nitem = Item(input())\nprint(item.code)",
         "input": "A",
         "output": "A",
-        "quiz": "classes.1"
+        "quiz": "classes.1",
+        "concept": {
+          "title": "클래스와 인스턴스",
+          "text": "class Item은 품목 객체가 어떤 정보를 갖는지 정의합니다. Item('A')를 호출하면 인스턴스가 만들어지고 __init__이 시작 상태를 설정합니다. self는 지금 초기화하는 객체를 가리킵니다. self.code = code는 전달받은 값을 객체의 속성에 저장하므로 나중에 item.code로 'A'를 읽을 수 있습니다."
+        }
       },
       {
         "lesson": "class",
@@ -441,7 +625,11 @@
         "body": "생성자에서 초기 수량 3을 self.quantity에 저장합니다. 같은 객체에 4를 입고하면 속성값은 7이 됩니다. 입고 수량이 0이면 초기값이 그대로 남습니다.",
         "code": "class Stock:\n    def __init__(self, quantity):\n        self.quantity = quantity\n\n    def receive(self, added):\n        self.quantity += added\n\nstock = Stock(int(input()))\nstock.receive(int(input()))\nprint(stock.quantity)",
         "input": "3\n4",
-        "output": "7"
+        "output": "7",
+        "concept": {
+          "title": "메서드가 상태를 바꾸는 과정",
+          "text": "클래스 안에서 정의한 함수인 메서드는 객체의 속성을 읽거나 바꿀 수 있습니다. stock.receive(4)를 호출하면 stock이 self로 전달되고 4가 added에 들어갑니다. 기존 self.quantity가 3일 때 += 연산으로 같은 객체의 수량이 7이 되어 다음 조회에도 반영됩니다."
+        }
       },
       {
         "heading": "두 객체의 상태 비교하기",
@@ -449,7 +637,11 @@
         "code": "class Counter:\n    def __init__(self):\n        self.n = 0\n\na, b = Counter(), Counter()\na.n += 1\nprint(a.n, b.n)",
         "input": "",
         "output": "1 0",
-        "quiz": "classes.3"
+        "quiz": "classes.3",
+        "concept": {
+          "title": "인스턴스별로 유지되는 값",
+          "text": "Counter()를 두 번 호출하면 각각 초기값 0을 갖는 별도의 객체가 생깁니다. a.n += 1은 a가 참조하는 객체에만 값을 저장하므로 a.n과 b.n을 출력하면 1과 0입니다. 반대로 b = a라고 대입하면 두 이름이 같은 객체를 참조하게 됩니다."
+        }
       },
       {
         "heading": "속성으로 면적 계산하기",
@@ -457,7 +649,11 @@
         "code": "class Box:\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n\n    def area(self):\n        return self.w * self.h\n\nprint(Box(3, 4).area())",
         "input": "",
         "output": "12",
-        "quiz": "classes.4"
+        "quiz": "classes.4",
+        "concept": {
+          "title": "속성에서 새 값 계산하기",
+          "text": "Box(3, 4)를 만들면 가로와 세로가 self.w와 self.h에 저장됩니다. area()는 호출된 객체의 두 속성을 읽고 곱한 값을 반환합니다. Box(3, 4).area()는 먼저 객체를 만든 뒤 메서드를 호출하므로 12를 얻습니다. 면적을 별도 속성에 저장할 필요는 없습니다."
+        }
       },
       {
         "heading": "객체를 문자열로 표시하기",
@@ -465,7 +661,11 @@
         "code": "class Ticket:\n    def __init__(self, number):\n        self.number = number\n\n    def __str__(self):\n        return f\"T-{self.number:03d}\"\n\nprint(Ticket(7))",
         "input": "",
         "output": "T-007",
-        "quiz": "classes.5"
+        "quiz": "classes.5",
+        "concept": {
+          "title": "객체의 문자열 표현",
+          "text": "print(Ticket(7))처럼 객체를 출력할 때 __str__이 정의되어 있으면 그 메서드가 돌려주는 문자열을 사용합니다. f문자열에서 :03d는 정수를 십진수로 표시하면서 최소 세 자리까지 왼쪽을 0으로 채웁니다. 7은 '007'이 되고 접두어를 붙인 출력은 'T-007'입니다. 저장된 번호 자체는 정수 7입니다."
+        }
       }
     ]
   },
@@ -480,7 +680,11 @@
         "body": "주문 A-102 배송에서 하이픈 다음의 연속된 숫자는 102입니다. [0-9]+는 한 자리 이상의 숫자 묶음에 일치합니다. x3y42에는 두 묶음이 있으므로 첫 번째인 3을 출력합니다. 일치하는 구간이 없으면 없음을 출력합니다.",
         "code": "import re\ntext = input()\nmatch = re.search(r'[0-9]+', text)\nprint(match.group() if match else '없음')",
         "input": "주문 A-102 배송",
-        "output": "102"
+        "output": "102",
+        "concept": {
+          "title": "패턴과 첫 번째 일치",
+          "text": "import re는 정규표현식 기능을 불러옵니다. 패턴 [0-9]는 숫자 한 자리를, +는 앞의 모양이 한 번 이상 이어짐을 뜻합니다. r로 시작하는 문자열은 역슬래시를 패턴에 그대로 전달할 때 유용합니다. re.search는 '주문 A-102 배송'에서 처음 일치한 구간을 찾습니다. 성공하면 match.group()으로 '102'를 꺼내고 실패하면 None을 받아 '없음'을 출력합니다."
+        }
       },
       {
         "heading": "모든 숫자 묶음 꺼내기",
@@ -488,7 +692,11 @@
         "code": "import re\nprint(re.findall(r\"[0-9]+\", input()))",
         "input": "x3y42",
         "output": "['3', '42']",
-        "quiz": "patterns.2"
+        "quiz": "patterns.2",
+        "concept": {
+          "title": "모든 일치 구간 모으기",
+          "text": "re.findall은 문자열을 왼쪽에서 오른쪽으로 읽으며 서로 겹치지 않는 모든 일치를 모읍니다. 'x3y42'에 [0-9]+를 적용하면 y가 두 숫자 구간의 경계가 되어 ['3', '42']가 됩니다. 결과 항목은 문자열이며, 일치한 곳이 없으면 빈 리스트를 반환합니다."
+        }
       },
       {
         "heading": "코드 형식 전체 검사하기",
@@ -496,7 +704,11 @@
         "code": "import re\nprint(bool(re.fullmatch(r\"[A-Z]{2}-[0-9]{3}\", input())))",
         "input": "AB-007",
         "output": "True",
-        "quiz": "patterns.3"
+        "quiz": "patterns.3",
+        "concept": {
+          "title": "문자열 전체 형식 검사",
+          "text": "[A-Z]{2}는 영문 대문자 두 자리, 하이픈은 문자 그대로의 하이픈, [0-9]{3}은 숫자 세 자리를 뜻합니다. fullmatch는 입력 전체가 이 순서를 따라야 성공합니다. 'AB-007'은 일치해 bool(...)이 True가 되고, 앞뒤에 다른 문자가 추가되면 일치하지 않아 False가 됩니다."
+        }
       },
       {
         "heading": "반복 공백 하나로 줄이기",
@@ -504,7 +716,11 @@
         "code": "import re\nprint(re.sub(r\"\\s+\", \" \", input()))",
         "input": "A   B  C",
         "output": "A B C",
-        "quiz": "patterns.4"
+        "quiz": "patterns.4",
+        "concept": {
+          "title": "공백 묶음 치환",
+          "text": "패턴 \\s는 공백, 탭, 줄바꿈 같은 공백 문자 한 개를 나타냅니다. 여기에 +를 붙이면 연속된 공백 구간을 찾습니다. re.sub(패턴, ' ', 원문)은 일치한 구간 하나마다 보통 공백 한 개를 넣습니다. 'A   B  C'의 두 구간이 각각 줄어들면서 'A B C'가 됩니다."
+        }
       },
       {
         "heading": "그룹에서 월과 일 꺼내기",
@@ -512,7 +728,11 @@
         "code": "import re\nm = re.fullmatch(r\"([0-9]{2})/([0-9]{2})\", input())\nif m:\n    print(m.group(1), m.group(2))",
         "input": "12/03",
         "output": "12 03",
-        "quiz": "patterns.5"
+        "quiz": "patterns.5",
+        "concept": {
+          "title": "괄호로 부분 결과 보관하기",
+          "text": "패턴 안의 소괄호는 일치한 부분을 그룹에 보관합니다. '12/03'을 검사할 때 첫 괄호가 '12', 둘째 괄호가 '03'을 담습니다. group(0)은 전체 문자열, group(1)과 group(2)는 각각 월과 일 부분입니다. 두 자리 형식만 검사하므로 실제 달력에 존재하는 날짜인지는 별도로 판단해야 합니다."
+        }
       }
     ]
   }
