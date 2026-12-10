@@ -1,5 +1,6 @@
 import {db} from './access.js';
 import {notesFor, runEvidence} from './tutor-context.js?v=concepts1';
+import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js';
 let apiSettings=()=>null;
 import {renderInsights,resetInsights} from './insights.js?v=4';
@@ -118,7 +119,7 @@ async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requ
  $('download').textContent=saved?'저장된 모델 불러오기':'모델 다운로드';$('download').disabled=false}
 function prepare(prompt,ticket){
  $('download').disabled=true;$('download').textContent='모델 준비 중';$('meter').hidden=false;$('meter').removeAttribute('value');$('fileState').textContent='';
- ai=new Worker('./ai-worker.js?v=groundedApi1',{type:'module'});const current=ai;
+ ai=new Worker('./ai-worker.js?v=codeRag1',{type:'module'});const current=ai;
  const fail=()=>{if(ticket!==epoch||current!==ai)return;ai.terminate();ai=null;ready=false;
  const pendingHelp=activeHelp;
  if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(pendingHelp?.prompt || '',ticket);return}
@@ -127,9 +128,9 @@ function prepare(prompt,ticket){
  if(data.error){fail();return}if(data.status){showState(data.status);$('fileState').textContent=data.file?[data.file,data.percent==null?'':data.percent+'%'].filter(Boolean).join(' · '):'';
  if(data.percent==null)$('meter').removeAttribute('value');else $('meter').value=data.percent;return}
  if(data.ready){ready=true;$('modelControls').hidden=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
- if(prompt){showState('로컬 '+device+'에서 강의노트 구절 선택 중');ai.postMessage({task:'rag',prompt})}
+ if(prompt){showState('로컬 '+device+'에서 현재 코드 분석 중');ai.postMessage({task:'rag',prompt})}
  else{setWorking(false);showState('로딩 완료 · 질문 가능')}return}
- if(Object.hasOwn(data,'choice')){if(activeHelp)displayHelp(activeHelp,activeHelp.passages[data.choice]);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
+ if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
 }
 function displayHelp(help, answer) {
@@ -180,11 +181,19 @@ async function ask(kind){
    displayHelp(help,passages[0]);activeHelp=null;setWorking(false);return;
  }
  if(mode==='local'){
-   help.prompt=[q,current.task,evidence,...passages.map((part,i)=>(i?'B. ':'A. ')+part)].join('\n');
+   showState('현재 코드와 관련된 강의노트 검색 중');
+   const documents=[...passages,source.example].filter(Boolean);
+   const scores=await similarities(documents,[q,current.task,snapshot.code].join('\n'));
+   if(ticket!==epoch || current!==lesson)return;
+   const ranked=documents.map((text,i)=>({text,score:scores[i]??-i})).sort((a,b)=>b.score-a.score);
+   help.prompt=JSON.stringify({
+     요청:q, 실습문제:current.task, 현재코드:snapshot.code, 실행입력:snapshot.stdin,
+     실행기록:evidence, 지정강의노트:{제목:source.heading,관련구절:ranked.slice(0,2).map(hit=>hit.text)}
+   });
    if(!device)await detect(ticket);
    if(ticket!==epoch)return;
    if(!ready){prepare(help.prompt,ticket);return}
-   showState('로컬 '+device+'에서 강의노트 구절 선택 중');
+   showState('로컬 '+device+'에서 현재 코드 분석 중');
    ai.postMessage({task:'rag',prompt:help.prompt});return;
  }
  try{

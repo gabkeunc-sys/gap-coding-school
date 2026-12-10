@@ -1,3 +1,4 @@
+import {assistantText} from './tutor-context.js?v=concepts1';
 import {cachedModelFiles} from './model-cache.js';
 import {config} from './config.js';
 let generate;
@@ -22,9 +23,17 @@ self.onmessage=async({data})=>{
    await generate('1+1=',{max_new_tokens:1,do_sample:false});
    postMessage({ready:true});return;
   }
-  if(data.task==='dashboard'||data.task==='rag'){
+  if(data.task==='rag'){
+   const instruction='파이썬 학습을 돕는 튜터입니다. 현재코드에서 실제 표현 한 줄을 인용하고 그 줄이 이 입력을 어떻게 처리하는지 한국어로 설명하세요. 실행기록에 있는 실제 결과와 문제에서 요구하는 출력을 구분하세요. 실행 기록이 없으면 실행했다고 말하지 마세요. 지정강의노트는 개념의 근거입니다. 그 예제를 현재코드로 착각하거나 문서를 그대로 반복하지 마세요. 힌트 요청이면 다음에 시도할 한 단계만 제시하세요.';
+   const messages=[{role:'system',content:instruction},{role:'user',content:data.prompt}];
+   const result=await generate(messages,{do_sample:false,max_new_tokens:220,return_full_text:false});
+   const answer=assistantText(result[0]?.generated_text);
+   if(!answer)throw Error('코드 분석 답변이 비어 있습니다.');
+   postMessage({answer});return;
+  }
+  if(data.task==='dashboard'){
    const tokenizer=generate.tokenizer;
-   const ids=(data.task==='rag'?['A','B']:['A','B','C']).map(letter=>tokenizer.encode(letter,{add_special_tokens:false}).at(-1));
+   const ids=['A','B','C'].map(letter=>tokenizer.encode(letter,{add_special_tokens:false}).at(-1));
    const {LogitsProcessorList}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js');
    const processors=new LogitsProcessorList();
    let chosen=-1;
@@ -34,7 +43,7 @@ self.onmessage=async({data})=>{
     chosen=scores.indexOf(Math.max(...scores));
     logits.data.fill(-Infinity);logits.data[ids[chosen]]=0;return logits;
    });
-   await generate([{role:'system',content:data.task==='rag'?'Choose the most relevant supplied course passage. Answer A or B.':'Choose the best next learning action. Answer A, B or C.'},{role:'user',content:data.prompt}],{max_new_tokens:1,do_sample:false,logits_processor:processors});
+   await generate([{role:'system',content:'Choose the best next learning action. Answer A, B or C.'},{role:'user',content:data.prompt}],{max_new_tokens:1,do_sample:false,logits_processor:processors});
    if(chosen<0)throw Error('추천 결과가 없습니다.');
    postMessage({choice:chosen});return;
   }
