@@ -1,3 +1,4 @@
+import {coursePage} from '../course-ui.js?v=2';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
@@ -178,16 +179,23 @@ async function init(){
 init().catch(e=>{$('gate')?.remove();$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});
 
 let joinChart;
+$('examCourseForm').onsubmit=event=>{
+  event.preventDefault();
+  const course=$('examCourse').value.trim();
+  if(course)coursePage($('examEditor'),{db,course,view:'manage-exams'});
+};
 async function route(){
   const directory=location.hash==='#/members';
   const logs=location.hash==='#/security/logs';
   const security=logs||location.hash==='#/security';
   const notes=location.hash==='#/notes';
   $('lectureAdmin').hidden=!notes;
-  const overview=!directory&&!security&&!notes;
+  const questions=location.hash==='#/questions';
+  $('examAuthor').hidden=!questions;
+  const overview=!directory&&!security&&!notes&&!questions;
   if(overview && location.hash!=='#/overview')history.replaceState(null,'','#/overview');
   joinChart?.destroy();joinChart=null;
-  for(const [id,active] of Object.entries({overviewLink:overview,notesLink:notes,directoryLink:directory,securityLink:security,summaryTab:security&&!logs,logsTab:logs})){
+  for(const [id,active] of Object.entries({overviewLink:overview,notesLink:notes,examLink:questions,directoryLink:directory,securityLink:security,summaryTab:security&&!logs,logsTab:logs})){
     $(id).setAttribute('aria-current',active?'page':'false');
   }
   $('overview').hidden=!overview;$('security').hidden=!security;
@@ -196,6 +204,12 @@ async function route(){
   const ticket=++version;
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
   window.scrollTo(0,0);
+  if(questions){
+    $('adminPlace').textContent='문제 출제';
+    const {data}=await db.rpc('member_directory',{page_no:1});
+    if(ticket===version && data)$('examCourses').replaceChildren(...data.courses.map(c=>new Option(c,c)));
+    return;
+  }
   if(notes){$('adminPlace').textContent='강의노트 관리';await openLectures(db);return}
   if(security){
     $('adminPlace').textContent=logs?'보안 · 접속 로그':'보안 · 접속 현황';
