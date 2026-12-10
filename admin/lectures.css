@@ -13,3 +13,9 @@
 .lecture-image-field img{display:block;max-width:100%;max-height:220px;object-fit:contain}
 .lecture-image-field button{justify-self:start}
 #lectureForm .lecture-image-field [hidden]{display:none}
+#lectureAdmin{max-width:1500px}
+.lecture-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.lecture-layout>section{min-width:0}
+.preview-panel{position:sticky;top:75px}
+.preview-panel #lecture{max-height:calc(100dvh - 160px);overflow:auto;overflow-wrap:anywhere;background:#fffaf1;border:1px solid #dfd7c8;border-radius:10px;padding:8px 24px 24px}
+@media(max-width:740px){.lecture-layout{display:flex;flex-direction:column-reverse}.lecture-layout>section{width:100%}.preview-panel{position:static}.preview-panel #lecture{max-height:40dvh}}

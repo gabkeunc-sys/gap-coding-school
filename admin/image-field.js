@@ -24,7 +24,7 @@ export function imageField(db, picture, changed) {
   function active(value) { label.hidden = remove.hidden = !value; }
   active(!!picture);
   showImage(db,preview,picture);
-  let pendingFile, selection = 0;
+  let localUrl, pendingFile, selection = 0;
   file.onchange = async () => {
     const current = ++selection;
     const selected = file.files[0];
@@ -38,6 +38,8 @@ export function imageField(db, picture, changed) {
       if (!valid) throw Error('PNG, JPG, WebP 파일을 5MB 이하로 선택하세요.');
       await img.decode();
       if (current !== selection) return;
+      if(localUrl) URL.revokeObjectURL(localUrl);
+      localUrl = url;
       pendingFile = selected;
       preview.replaceChildren(img);
       active(true);
@@ -48,17 +50,23 @@ export function imageField(db, picture, changed) {
         file.value = '';
         hint.textContent = '열 수 없는 이미지입니다. PNG, JPG, WebP 파일을 5MB 이하로 선택하세요.';
       }
-    } finally { URL.revokeObjectURL(url); }
+    } finally { if(localUrl !== url) URL.revokeObjectURL(url); }
   };
   remove.onclick = () => {
     selection++;
-    pendingFile = picture = null;
+    if(localUrl) URL.revokeObjectURL(localUrl);
+    localUrl = pendingFile = picture = null;
     alt.value = file.value = '';
     preview.replaceChildren();
     hint.textContent = 'PNG, JPG, WebP · 최대 5MB';
     active(false);
     changed();
   };
+  box.previewImage = () => {
+    const source = preview.querySelector('img');
+    return source?.src ? {src:source.src,alt:alt.value} : null;
+  };
+  box.dispose = () => {selection++;if(localUrl) URL.revokeObjectURL(localUrl)};
   box.persist = async () => {
     if (file.files[0] && file.files[0] !== pendingFile) throw Error('이미지 미리보기를 확인한 뒤 다시 저장하세요.');
     if (pendingFile) {

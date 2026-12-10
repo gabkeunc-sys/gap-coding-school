@@ -1,3 +1,4 @@
+import {renderLecture} from './lecture-view.js';
 import {showImage} from './lecture-images.js';
 import {loadChapters} from './lecture-chapters.js';
 import {setupEditor,setupConsoleDivider} from './practice-editor.js?v=compact1';
@@ -331,33 +332,7 @@ function node(tag,text){
 function showChapter(id){
  const chapter=chapters.find(ch=>ch.id===id)||chapters[0];
  $('chapterSelect').value=chapter.id;
- $('chapterTitle').textContent=chapter.title;
- $('chapterIntro').textContent=chapter.overview;
- $('chapterPictures').replaceChildren();
- showImage(db,$('chapterPictures'),chapter.image);
- const concepts=chapter.examples.map(({concept})=>{
-   const section=document.createElement('section');
-   section.append(node('h3',concept.title),node('p',concept.text));
-   showImage(db,section,concept.image);
-   return section;
- });
- $('chapterConcepts').replaceChildren(...concepts);
- const blocks=chapter.examples.map((example,index)=>{
-   const quiz=exerciseById.get(example.quiz||example.lesson);
-   const section=document.createElement('section');section.className='lecture-example';section.id='note-'+quiz.id;
-   section.append(node('h2','예제 '+(index+1)+' · '+example.heading),node('p',example.body));
-   showImage(db,section,example.image);
-   section.append(node('pre',example.code));
-   const io=document.createElement('dl');io.className='lecture-io';
-   for(const [label,value] of [['예제 입력',example.input||'(입력 없음)'],['실행 결과',example.output]]){
-     const box=document.createElement('div');box.append(node('dt',label),node('dd',value));io.append(box);
-   }
-   const exercise=document.createElement('section');exercise.className='lecture-quiz';
-   const link=node('a','실습에서 풀기 →');link.href='#/practice/'+encodeURIComponent(quiz.id);
-   exercise.append(node('h3','퀴즈 '+(index+1)),node('p',quiz.task),link);
-   section.append(io,exercise);return section;
- });
- $('chapterExamples').replaceChildren(...blocks);
+ renderLecture($('lecture'),chapter,exerciseById,(box,picture)=>showImage(db,box,picture));
 }
 function focusPanel(target){
  if(target==='ask')toggle(false);

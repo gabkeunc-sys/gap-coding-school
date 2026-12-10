@@ -1,4 +1,5 @@
-import {imageField} from './image-field.js';
+import {renderLecture} from '../lecture-view.js';
+import {imageField} from './image-field.js?v=preview1';
 import {loadChapters} from '../lecture-chapters.js';
 
 let ready;
@@ -19,8 +20,31 @@ async function setup(db) {
     loadChapters(db), fetch('../lessons.json?v=quiz1').then(r => r.json())
   ]);
   let chapter, dirty = false;
-  const changed = () => {dirty = true};
+  const changed = () => {dirty = true;updatePreview()};
   let chapterImage;
+  function readExamples() {
+    return [...examples.children].map(box => {
+      const value = key => box.querySelector('[name='+key+']').value;
+      const [concept,example]=box.querySelectorAll('.lecture-image-field');
+      return {image:example.previewImage(),heading:value('heading'),concept:{image:concept.previewImage(),title:value('conceptTitle'),text:value('conceptText')},
+        body:value('body'),code:value('code'),input:value('input'),output:value('output'),quiz:value('quiz')};
+    });
+  }
+  const quizMap = new Map(quizzes.map(quiz=>[quiz.id,quiz]));
+  let frame;
+  function updatePreview(){
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>{
+      renderLecture(el('lecture'),{title:form.elements.title.value,overview:form.elements.overview.value,
+        image:chapterImage.previewImage(),examples:readExamples()},quizMap,(container,picture)=>{
+          if (!picture?.src) return;
+          const img=document.createElement('img');
+          img.src=picture.src;img.alt=picture.alt || '강의노트 첨부 이미지';img.className='lecture-picture';
+          container.append(img);
+        },false);
+    });
+  }
+  form.addEventListener('load', e=>{if(e.target.tagName==='IMG')updatePreview()},true);
   function addField(box, key, title, value, rows) {
     const label = document.createElement('label');
     label.textContent = title;
@@ -64,13 +88,14 @@ async function setup(db) {
     picker.value = next.id;
     form.elements.title.value = next.title;
     form.elements.overview.value = next.overview;
+    form.querySelectorAll('.lecture-image-field').forEach(field=>field.dispose());
     chapterImage?.remove();
     chapterImage = imageField(db,next.image,changed);
     examples.before(chapterImage);
     examples.replaceChildren();
     next.examples.forEach(addExample);
     form.hidden = false;
-    dirty = false;
+    dirty = false;updatePreview();
     status.textContent = '';
   }
   const canSwitch = () => !dirty || window.confirm('저장하지 않은 변경 사항을 닫을까요?');
@@ -84,19 +109,16 @@ async function setup(db) {
     examples.firstElementChild.open = true;
     form.elements.title.focus();
   };
-  el('addExample').onclick = () => {dirty = true;const box = addExample();box.open = true;box.querySelector('input').focus()};
-  form.oninput = () => {dirty = true};
+  el('addExample').onclick = () => {dirty = true;const box = addExample();updatePreview();box.open = true;box.querySelector('input').focus()};
+  form.oninput = changed;
+  form.onchange = changed;
   form.addEventListener('invalid', event => {
     const box = event.target.closest('details');
     if (box) box.open = true;
   }, true);
   form.onsubmit = async event => {
     event.preventDefault();
-    const items = [...examples.children].map(box => {
-      const value = key => box.querySelector('[name='+key+']').value;
-      return {heading:value('heading'),concept:{title:value('conceptTitle'),text:value('conceptText')},
-        body:value('body'),code:value('code'),input:value('input'),output:value('output'),quiz:value('quiz')};
-    });
+    const items = readExamples();
     if (new Set(items.map(item=>item.quiz)).size !== items.length) {
       status.textContent = '같은 챕터의 각 예제에는 서로 다른 실습 퀴즈를 연결하세요.';return;
     }

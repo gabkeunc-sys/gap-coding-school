@@ -1,4 +1,4 @@
-import {openLectures} from './lectures.js?v=images1';
+import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
 import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=members2';

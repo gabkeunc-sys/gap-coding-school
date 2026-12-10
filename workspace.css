@@ -34,16 +34,9 @@ body #practice.help-folded{grid-template-columns:minmax(0,32fr) minmax(0,68fr) 4
 
 .lecture-top{position:sticky;top:0;z-index:1;background:#fffaf1;padding-bottom:10px}
 #quizBrief summary{cursor:pointer;font-weight:650;padding:8px 0}
-#practice #lecture h1{font-size:clamp(22px,2vw,32px);margin:18px 0 8px}
 #practice>.brief{overflow-y:auto;max-height:calc(100dvh - var(--top));min-height:0}
 @media(max-width:759px){#practice>.brief{max-height:55dvh}}
-#chapterIntro,.lecture-example p{line-height:1.75;word-break:keep-all}
-.lecture-example{margin:32px 0 44px;scroll-margin-top:80px;border-top:1px solid #dbcfbd;padding-top:18px}
-.lecture-example h2{margin:0;font-size:22px}.lecture-example pre{background:#272722;color:#fff5da;overflow:auto;padding:16px 18px;border-radius:8px;font:14px/1.65 ui-monospace,monospace}
-.lecture-io{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}.lecture-io>div{padding:10px 14px;background:#f1eadf;border-radius:6px}.lecture-io dd{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:monospace}
-.lecture-quiz{background:#fff2cd;border-left:3px solid #e09a20;padding:15px 18px;border-radius:6px}.lecture-quiz h3,.lecture-quiz p{margin:0 0 8px}.lecture-quiz a{font-weight:700;color:#563100}
 
-#chapterConcepts h3{margin:1.35em 0 .35em;font-size:1.05rem}#chapterConcepts p{line-height:1.75;margin:0;overflow-wrap:anywhere;word-break:keep-all}
 
 .tutor-status{display:flex;align-items:center;gap:8px}
 #tutorLoader:not([hidden]){display:block;flex:0 0 60px;height:60px}
@@ -147,4 +140,3 @@ body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;
 #caseDetails summary{cursor:pointer;color:#ffd86d}
 #caseDetails table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px}
 #caseDetails th,#caseDetails td{padding:5px;text-align:left;vertical-align:top;border-bottom:1px solid #444a44;white-space:pre-wrap;overflow-wrap:anywhere}
-.brief .lecture-picture{display:block;width:auto;max-width:100%;height:auto;margin:12px 0 18px;border-radius:6px}
