@@ -89,8 +89,13 @@ function post(text){const p=document.createElement('p');p.textContent=text;$('ch
 const modes=phone?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기반','rule'],['외부 API','api']];
 for(const [label,id] of modes)$('mode').add(option(label,id));
 function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중'):m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
+function setWorking(value){
+ working=value;
+ $('ask').querySelector('button').disabled=value;
+ $('tutorLoader').hidden=!(value && $('mode').value==='local');
+}
 function changeMode(){
- activeHelp=null;epoch++;ai?.terminate();ai=null;ready=false;working=false;$('ask').querySelector('button').disabled=false;
+ activeHelp=null;epoch++;ai?.terminate();ai=null;ready=false;setWorking(false);
  const m=$('mode').value;
  $('modelControls').hidden=m!=='local';$('download').disabled=true;$('meter').hidden=true;$('fileState').textContent='';$('download').textContent='모델 다운로드';
  if(m==='local')device='';
@@ -114,8 +119,8 @@ function prepare(prompt,ticket){
  if(data.percent==null)$('meter').removeAttribute('value');else $('meter').value=data.percent;return}
  if(data.ready){ready=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
  if(prompt){showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt})}
- else{working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}return}
- if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;working=false;$('ask').querySelector('button').disabled=false;showState('로딩 완료 · 질문 가능')}};
+ else{setWorking(false);showState('로딩 완료 · 질문 가능')}return}
+ if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
 }
 function displayHelp(help, answer) {
@@ -130,7 +135,7 @@ async function ask(q){
  if(working||!q.trim())return;
  const current=lesson, snapshot=draft(), m=$('mode').value, ticket=epoch;
  const evidence=runEvidence(current,snapshot,lastRun);
- working=true;activeHelp={q};$('ask').querySelector('button').disabled=true;
+ activeHelp={q};setWorking(true);
  assisted=true;localStorage.setItem(key('hint'),'1');post(q);$('question').value='';
  const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===current.id));
  const index=chapter.examples.findIndex(ex=>(ex.quiz||ex.lesson)===current.id);
@@ -153,16 +158,16 @@ async function ask(q){
    '질문: '+q
  ].join('\n');
  activeHelp={q,prompt,notes,method,evidence};
- if(m==='rule'){displayHelp(activeHelp,'');activeHelp=null;working=false;$('ask').querySelector('button').disabled=false;return}
+ if(m==='rule'){displayHelp(activeHelp,'');activeHelp=null;setWorking(false);return}
  if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt});return}
  try{if(!user)throw Error('외부 AI를 사용하려면 로그인하세요.');
  showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
  if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
  if(ticket===epoch){displayHelp(activeHelp,data.answer);activeHelp=null;$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
  catch(e){if(ticket===epoch){if(activeHelp)displayHelp(activeHelp,'');activeHelp=null;showState(e.message);$('question').value=q}}
- finally{if(ticket===epoch){working=false;$('ask').querySelector('button').disabled=false}}
+ finally{if(ticket===epoch)setWorking(false)}
 }
-$('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;working=true;$('ask').querySelector('button').disabled=true;prepare(null,epoch)};
+$('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;setWorking(true);prepare(null,epoch)};
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
 function toggle(closed){$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
