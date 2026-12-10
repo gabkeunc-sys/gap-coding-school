@@ -5,6 +5,40 @@ const el=(tag,text='',parent)=>{const n=document.createElement(tag);n.textConten
 const button=(parent,text,fn)=>{const b=el('button',text,parent);b.type='button';b.onclick=fn;return b};
 function input(parent,label,value='',type='text'){const l=el('label',label,parent),n=el('input','',l);n.type=type;n.value=value;n.required=true;return n}
 const date=val=>new Date(val).toLocaleString('ko-KR');
+function renderExamResult(card,exam,db) {
+ const {answers,correct:keys,score}=exam.attempt;
+ el('strong',score+'점',card);
+ const graded=Array.isArray(keys) && keys.length===exam.questions.length && Array.isArray(answers);
+ const matches=graded && exam.questions.map((q,i)=>q.kind==='주관식'
+  ? typeof answers[i]==='string' && answers[i].replace(/^[ \t\r\n]+|[ \t\r\n]+$/g,'')===keys[i]
+  : answers[i]===keys[i]);
+ if(graded){
+  const count=matches.filter(Boolean).length;
+  el('span','정답 '+count+'문항 · 오답 '+(matches.length-count)+'문항',card).className='exam-result-count';
+ }
+ const detail=el('details','',card);
+ el('summary',graded?'문항별 채점 결과':'제출 답안',detail);
+ exam.questions.forEach((q,i)=>{
+  const row=el('section','',detail);
+  row.className='exam-result-item';
+  if(graded){
+   row.dataset.result=matches[i]?'correct':'wrong';
+   el('strong',matches[i]?'✓ 정답':'× 오답',row).className='exam-result-verdict';
+  }
+  renderItem(row,q,i+1,{value:answers?.[i],readonly:true,db});
+  if(!graded)return;
+  const comparison=el('dl','',row);
+  comparison.className='exam-result-answers';
+  for(const [label,value] of [['내 답',answers[i]],['정답',keys[i]]]){
+   const group=el('div','',comparison);
+   el('dt',label,group);
+   const answer=el('dd','',group);
+   if(value==null)answer.textContent='미응답';
+   else if(q.kind==='주관식')answer.textContent=value;
+   else answer.append(choiceNumber(value),' ',q.choices[value]);
+  }
+ });
+}
 export async function coursePage(root,{db,course,lessons,view,openPractice}){
  if(view==='manage-exams')return openRounds(root,db,{course});
  root.replaceChildren();
@@ -20,7 +54,11 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
  if(view==='grades'){
   el('h2','시험 성적',page);const completed=exams.filter(e=>e.attempt?.submitted);
   if(!completed.length)el('p','아직 제출한 시험이 없습니다.',page);
-  for(const e of completed)el('p',e.title+' · '+(e.attempt.score==null?'결과 공개 '+date(e.results_at):e.attempt.score+'점'),page);
+  for(const exam of completed){
+   const card=el('section','',page);card.className='exam-row';el('h3',exam.title,card);
+   if(exam.attempt.score==null)el('p','결과 공개 '+date(exam.results_at),card);
+   else renderExamResult(card,exam,db);
+  }
   return;
  }
  if(view==='analysis'){
@@ -52,20 +90,7 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
   const submitted=exam.attempt?.submitted,closed=Date.now()>=Date.parse(exam.closes_at);
   const state=submitted?'제출 완료':closed?'마감':Date.now()<Date.parse(exam.opens_at)?'응시 예정':exam.attempt?'진행 중':'응시 가능';
   el('p',[state,exam.questions.length+'문항','총 '+exam.questions.reduce((sum,q)=>sum+Number(q.weight),0)+'점',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card);
-  if(submitted&&exam.attempt.score!=null){
-   el('b',exam.attempt.score+'점',card);
-   const detail=el('details','',card);el('summary','문항별 결과',detail);
-   exam.questions.forEach((q,i)=>{
-    const mine=exam.attempt.answers?.[i],key=exam.attempt.correct?.[i];
-    renderItem(detail,q,i+1,{value:mine,readonly:true,db});
-    if(key!=null){
-     const written=q.kind==='주관식';
-     const correct=written?mine?.trim()===key:mine===key;
-     const result=el('p',correct?'정답':'정답 · ',detail);
-     if(!correct){if(!written)result.append(choiceNumber(key),' ');result.append(written?key:q.choices[key])}
-    }
-   });
-  }
+  if(submitted&&exam.attempt.score!=null)renderExamResult(card,exam,db);
   if(submitted||closed||state==='응시 예정')continue;
   const start=button(card,exam.attempt?'이어서 응시':'응시하기',()=>{start.hidden=true;
    const form=el('form','',card);form.className='studio-form';const answers=exam.attempt?.answers?.slice()||Array(exam.questions.length).fill(null);

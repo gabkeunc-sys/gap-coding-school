@@ -20,3 +20,12 @@ body.learning-view>#extra:not([hidden]){display:block}
 @media(max-width:480px){.school-header:has(.header-account) .gap-brand b{display:none}.school-header .school-section{border:0}.studio-page{padding:14px}.course-metrics div{min-width:80px}.brief .problem-detail h1{font-size:20px}}
 
 #entry article{border-radius:16px;box-shadow:0 12px 35px #4d3b1a12}.studio-page h1,#dashboard h2:first-child,#panel h1{font-size:clamp(24px,3vw,34px)}.account-menu:not([open])>.account-fly{display:none}.account-menu[open]>.account-fly{z-index:15}body:not(.entry) #helpDrawer[hidden]{display:none!important}
+
+.exam-result-count{display:inline-block;margin-inline-start:1em;font-weight:600}
+.exam-result-item{margin-block:1rem;padding:1rem;border:1px solid #d9d4ca;border-radius:10px;background:white;color:#242321}
+.exam-result-verdict{display:inline-block;border-radius:5px;padding:.2rem .65rem;background:#daf1e3;color:#165333}
+.exam-result-item[data-result="wrong"] .exam-result-verdict{background:#ffe5df;color:#923424}
+.exam-result-answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem;margin:.75rem 0 0}
+.exam-result-answers>div{padding:.65rem .85rem;background:#f5f4f0;border-radius:5px}
+.exam-result-answers dt{font-weight:700;font-size:.86rem}
+.exam-result-answers dd{margin:.3rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
