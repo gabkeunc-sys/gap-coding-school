@@ -38,6 +38,8 @@ for chapter in chapters:
     for example in examples:
         actual = output(example["code"], example["input"])
         assert actual == example["output"], (chapter["id"], example["heading"], actual)
+        if "quiz" in example:
+            covered.append(example["quiz"])
         if "lesson" in example:
             key = example["lesson"]
             assert all(example[k] == v for k, v in notes[key].items())

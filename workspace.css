@@ -31,3 +31,12 @@ body #practice.help-folded{grid-template-columns:minmax(0,32fr) minmax(0,68fr) 4
   .school-header .header-account>#homeDash{justify-content:center;width:36px;padding:0}
   .school-header #homeDash span{display:none}
 }
+
+body #lecture:not([hidden]){display:block;margin-left:var(--rail);padding:clamp(20px,4vw,54px);height:auto;overflow:visible}
+#lecture article{max-width:880px;margin:0 auto}.lecture-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.lecture-top select{max-width:100%}
+#lecture h1{font-size:clamp(28px,4vw,42px);margin:24px 0 8px}
+#chapterIntro,.lecture-example p{line-height:1.75;word-break:keep-all}
+.lecture-example{margin:32px 0 44px;scroll-margin-top:80px;border-top:1px solid #dbcfbd;padding-top:18px}
+.lecture-example h2{margin:0;font-size:22px}.lecture-example pre{background:#272722;color:#fff5da;overflow:auto;padding:16px 18px;border-radius:8px;font:14px/1.65 ui-monospace,monospace}
+.lecture-io{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}.lecture-io>div{padding:10px 14px;background:#f1eadf;border-radius:6px}.lecture-io dd{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-family:monospace}
+.lecture-quiz{background:#fff2cd;border-left:3px solid #e09a20;padding:15px 18px;border-radius:6px}.lecture-quiz h3,.lecture-quiz p{margin:0 0 8px}.lecture-quiz a{font-weight:700;color:#563100}

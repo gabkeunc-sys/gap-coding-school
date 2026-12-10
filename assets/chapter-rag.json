@@ -9,7 +9,8 @@
         "body": "문자열 \"9\"를 정수 9로 바꿔야 덧셈의 결과로 10을 얻습니다.",
         "code": "n = int(input())\nprint(n + 1)",
         "input": "9",
-        "output": "10"
+        "output": "10",
+        "quiz": "numbers.1"
       },
       {
         "lesson": "quantity",
@@ -24,21 +25,24 @@
         "body": "17개를 5개씩 묶으면 3묶음이 완성되고 2개가 남습니다.",
         "code": "n = int(input())\nprint(n // 5, n % 5)",
         "input": "17",
-        "output": "3 2"
+        "output": "3 2",
+        "quiz": "numbers.3"
       },
       {
         "heading": "괄호로 합산 순서 정하기",
         "body": "단가 700원에 포장비 100원을 먼저 더한 뒤 주문 개수 3을 곱합니다.",
         "code": "count = int(input())\nprint((700 + 100) * count)",
         "input": "3",
-        "output": "2400"
+        "output": "2400",
+        "quiz": "numbers.4"
       },
       {
         "heading": "소수점 한 자리로 평균 표시하기",
         "body": "/로 두 측정값의 평균을 구합니다. :.1f는 출력할 소수 자릿수를 한 자리로 정합니다.",
         "code": "a, b = map(int, input().split())\nprint(f\"{(a + b) / 2:.1f}\")",
         "input": "3 4",
-        "output": "3.5"
+        "output": "3.5",
+        "quiz": "numbers.5"
       }
     ]
   },
@@ -52,14 +56,16 @@
         "body": "인덱스 0은 첫 문자, -1은 마지막 문자입니다. 빈 문자열에는 이 인덱스를 쓸 수 없습니다.",
         "code": "word = input()\nprint(word[0], word[-1])",
         "input": "SEOUL",
-        "output": "S L"
+        "output": "S L",
+        "quiz": "strings.1"
       },
       {
         "heading": "코드 앞 세 글자 자르기",
         "body": "[:3]은 인덱스 0, 1, 2의 문자만 가져옵니다.",
         "code": "code = input()\nprint(code[:3])",
         "input": "SEL-104",
-        "output": "SEL"
+        "output": "SEL",
+        "quiz": "strings.2"
       },
       {
         "lesson": "label",
@@ -74,14 +80,16 @@
         "body": "split(\",\")으로 세 항목을 나누고 join으로 사이에 슬래시를 넣습니다.",
         "code": "items = input().split(\",\")\nprint(\"/\".join(items))",
         "input": "사과,배,귤",
-        "output": "사과/배/귤"
+        "output": "사과/배/귤",
+        "quiz": "strings.4"
       },
       {
         "heading": "일부 문자 치환하기",
         "body": "replace는 일치하는 하이픈을 모두 밑줄로 바꾼 새 문자열을 반환합니다.",
         "code": "code = input()\nprint(code.replace(\"-\", \"_\"))",
         "input": "A-10-2",
-        "output": "A_10_2"
+        "output": "A_10_2",
+        "quiz": "strings.5"
       }
     ]
   },
@@ -103,28 +111,32 @@
         "body": "0은 양수와 음수 조건을 모두 통과하지 않아 else 블록에서 처리됩니다.",
         "code": "n = int(input())\nif n > 0:\n    print(\"양수\")\nelif n < 0:\n    print(\"음수\")\nelse:\n    print(\"영\")",
         "input": "0",
-        "output": "영"
+        "output": "영",
+        "quiz": "conditions.2"
       },
       {
         "heading": "구간에 속하는지 확인하기",
         "body": "연속 비교 0 <= n < 10은 양 끝 조건을 함께 검사합니다. 10은 범위 밖입니다.",
         "code": "n = int(input())\nprint(\"범위 안\" if 0 <= n < 10 else \"범위 밖\")",
         "input": "10",
-        "output": "범위 밖"
+        "output": "범위 밖",
+        "quiz": "conditions.3"
       },
       {
         "heading": "두 조건을 동시에 만족하기",
         "body": "and는 양쪽 조건이 모두 참일 때 참입니다. 재고가 충분하고 주문량이 양수여야 출고합니다.",
         "code": "stock, order = map(int, input().split())\nif order > 0 and stock >= order:\n    print(\"출고\")\nelse:\n    print(\"보류\")",
         "input": "5 5",
-        "output": "출고"
+        "output": "출고",
+        "quiz": "conditions.4"
       },
       {
         "heading": "여러 상태 중 하나인지 검사하기",
         "body": "in은 입력 상태가 지정한 튜플의 항목 중 하나와 같은지 검사합니다.",
         "code": "state = input()\nprint(\"진행 중\" if state in (\"접수\", \"포장\") else \"기타\")",
         "input": "포장",
-        "output": "진행 중"
+        "output": "진행 중",
+        "quiz": "conditions.5"
       }
     ]
   },
@@ -138,7 +150,8 @@
         "body": "입력 5로 range(5)를 만들면 0부터 4까지만 나옵니다. 이때 합은 10입니다.",
         "code": "n = int(input())\nprint(list(range(n)))\nprint(sum(range(n)))",
         "input": "5",
-        "output": "[0, 1, 2, 3, 4]\n10"
+        "output": "[0, 1, 2, 3, 4]\n10",
+        "quiz": "loops.1"
       },
       {
         "lesson": "range",
@@ -161,14 +174,16 @@
         "body": "매회 n을 1 줄이면 3, 2, 1을 출력하고 n이 0일 때 멈춥니다.",
         "code": "n = int(input())\nwhile n > 0:\n    print(n)\n    n -= 1",
         "input": "3",
-        "output": "3\n2\n1"
+        "output": "3\n2\n1",
+        "quiz": "loops.4"
       },
       {
         "heading": "첫 음수에서 반복 중단하기",
         "body": "break는 가장 가까운 반복문을 끝냅니다. -1 뒤의 20은 합계에 들어가지 않습니다.",
         "code": "total = 0\nfor n in map(int, input().split()):\n    if n < 0:\n        break\n    total += n\nprint(total)",
         "input": "3 4 -1 20",
-        "output": "7"
+        "output": "7",
+        "quiz": "loops.5"
       }
     ]
   },
@@ -182,7 +197,8 @@
         "body": "append는 기존 리스트 끝에 한 항목을 붙입니다. len은 추가한 뒤의 항목 수입니다.",
         "code": "items = [\"연필\", \"지우개\"]\nitems.append(input())\nprint(len(items), items[-1])",
         "input": "자",
-        "output": "3 자"
+        "output": "3 자",
+        "quiz": "lists.1"
       },
       {
         "lesson": "list",
@@ -197,21 +213,24 @@
         "body": "[-2:]는 끝에서 두 번째 항목부터 마지막까지의 새 리스트를 만듭니다.",
         "code": "items = input().split()\nprint(*items[-2:])",
         "input": "A B C D",
-        "output": "C D"
+        "output": "C D",
+        "quiz": "lists.3"
       },
       {
         "heading": "조건에 맞는 리스트 만들기",
         "body": "리스트 컴프리헨션의 if 조건을 만족하는 수만 새 목록에 담습니다.",
         "code": "nums = list(map(int, input().split()))\nprint([n for n in nums if n > 0])",
         "input": "-1 3 0 7",
-        "output": "[3, 7]"
+        "output": "[3, 7]",
+        "quiz": "lists.4"
       },
       {
         "heading": "원본 순서를 두고 정렬하기",
         "body": "sorted는 정렬된 새 리스트를 반환하므로 처음 입력한 순서도 출력할 수 있습니다.",
         "code": "nums = list(map(int, input().split()))\nprint(sorted(nums))\nprint(nums)",
         "input": "9 2 4",
-        "output": "[2, 4, 9]\n[9, 2, 4]"
+        "output": "[2, 4, 9]\n[9, 2, 4]",
+        "quiz": "lists.5"
       }
     ]
   },
@@ -225,14 +244,16 @@
         "body": "문자열 품목명을 키로 써서 등록된 단가를 읽습니다.",
         "code": "prices = {\"사과\": 800, \"배\": 1200}\nprint(prices[input()])",
         "input": "배",
-        "output": "1200"
+        "output": "1200",
+        "quiz": "dicts.1"
       },
       {
         "heading": "미등록 품목의 기본값",
         "body": "get의 두 번째 인수를 0으로 주면 없는 키를 읽어도 예외 없이 0을 얻습니다.",
         "code": "stock = {\"A\": 7}\nprint(stock.get(input(), 0))",
         "input": "B",
-        "output": "0"
+        "output": "0",
+        "quiz": "dicts.2"
       },
       {
         "lesson": "dict",
@@ -247,14 +268,16 @@
         "body": "기존 수량을 읽고 입고 수량을 더한 값을 같은 키에 저장합니다.",
         "code": "stock = {\"A\": 5}\nstock[\"A\"] += int(input())\nprint(stock[\"A\"])",
         "input": "3",
-        "output": "8"
+        "output": "8",
+        "quiz": "dicts.4"
       },
       {
         "heading": "모든 품목의 재고액 합산하기",
         "body": "items()의 각 쌍에서 품목과 수량을 꺼내 단가에 수량을 곱한 뒤 합칩니다.",
         "code": "prices = {\"A\": 5, \"B\": 3}\ncounts = {\"A\": 2, \"B\": 4}\nprint(sum(prices[k] * n for k, n in counts.items()))",
         "input": "",
-        "output": "22"
+        "output": "22",
+        "quiz": "dicts.5"
       }
     ]
   },
@@ -268,7 +291,8 @@
         "body": "함수가 반환한 8에 호출 위치에서 1을 더합니다.",
         "code": "def twice(n):\n    return n * 2\n\nprint(twice(int(input())) + 1)",
         "input": "4",
-        "output": "9"
+        "output": "9",
+        "quiz": "functions.1"
       },
       {
         "lesson": "function",
@@ -283,21 +307,24 @@
         "body": "fee를 생략한 호출에는 기본값 3000을 사용합니다. 값을 넘긴 호출에는 지정한 값이 적용됩니다.",
         "code": "def charge(price, fee=3000):\n    return price + fee\n\nprint(charge(10000), charge(10000, 0))",
         "input": "",
-        "output": "13000 10000"
+        "output": "13000 10000",
+        "quiz": "functions.3"
       },
       {
         "heading": "두 값을 반환하고 나누어 받기",
         "body": "쉼표로 반환한 몫과 나머지를 두 변수에 순서대로 받습니다.",
         "code": "def pack(n):\n    return n // 6, n % 6\n\nboxes, spare = pack(int(input()))\nprint(boxes, spare)",
         "input": "14",
-        "output": "2 2"
+        "output": "2 2",
+        "quiz": "functions.4"
       },
       {
         "heading": "조건에 따라 일찍 반환하기",
         "body": "0 이하이면 첫 return에서 종료됩니다. 양수일 때만 단가 계산까지 진행합니다.",
         "code": "def cost(count):\n    if count <= 0:\n        return 0\n    return count * 500\n\nprint(cost(-2), cost(3))",
         "input": "",
-        "output": "0 1500"
+        "output": "0 1500",
+        "quiz": "functions.5"
       }
     ]
   },
@@ -319,28 +346,32 @@
         "body": "분모가 0일 때 발생하는 ZeroDivisionError를 지정해서 처리합니다.",
         "code": "n = int(input())\ntry:\n    print(12 // n)\nexcept ZeroDivisionError:\n    print(\"분모는 0입니다\")",
         "input": "0",
-        "output": "분모는 0입니다"
+        "output": "분모는 0입니다",
+        "quiz": "errors.2"
       },
       {
         "heading": "정상 변환 뒤에만 계산하기",
         "body": "else는 try에서 예외가 발생하지 않았을 때 실행됩니다.",
         "code": "try:\n    n = int(input())\nexcept ValueError:\n    print(\"변환 실패\")\nelse:\n    print(n * 2)",
         "input": "7",
-        "output": "14"
+        "output": "14",
+        "quiz": "errors.3"
       },
       {
         "heading": "처리가 끝났음을 출력하기",
         "body": "변환에 실패해 except가 실행된 다음에도 finally에서 종료 문구를 출력합니다.",
         "code": "try:\n    print(int(input()))\nexcept ValueError:\n    print(\"변환 실패\")\nfinally:\n    print(\"처리 종료\")",
         "input": "x",
-        "output": "변환 실패\n처리 종료"
+        "output": "변환 실패\n처리 종료",
+        "quiz": "errors.4"
       },
       {
         "heading": "잘못된 입력을 건너뛰기",
         "body": "변환에 실패한 항목에서 continue하면 다음 항목으로 넘어가고 유효한 정수만 합산합니다.",
         "code": "total = 0\nfor word in input().split():\n    try:\n        total += int(word)\n    except ValueError:\n        continue\nprint(total)",
         "input": "2 x 5",
-        "output": "7"
+        "output": "7",
+        "quiz": "errors.5"
       }
     ]
   },
@@ -362,28 +393,32 @@
         "body": "줄바꿈으로 구분해 저장한 뒤 splitlines()로 읽으면 줄바꿈을 제외한 두 항목이 됩니다.",
         "code": "with open(\"rows.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"서울\\n부산\\n\")\nwith open(\"rows.txt\", encoding=\"utf-8\") as f:\n    print(f.read().splitlines())",
         "input": "",
-        "output": "['서울', '부산']"
+        "output": "['서울', '부산']",
+        "quiz": "files.2"
       },
       {
         "heading": "기록 끝에 이어 쓰기",
         "body": "a 모드는 기존 내용을 보존하고 파일 끝에 씁니다.",
         "code": "with open(\"log.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"접수 \")\nwith open(\"log.txt\", \"a\", encoding=\"utf-8\") as f:\n    f.write(\"완료\")\nwith open(\"log.txt\", encoding=\"utf-8\") as f:\n    print(f.read())",
         "input": "",
-        "output": "접수 완료"
+        "output": "접수 완료",
+        "quiz": "files.3"
       },
       {
         "heading": "줄 단위로 읽어 합산하기",
         "body": "파일을 순회하면 한 번에 한 줄씩 읽습니다. int는 각 줄 끝의 줄바꿈을 허용합니다.",
         "code": "with open(\"nums.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"12\\n8\\n\")\nwith open(\"nums.txt\", encoding=\"utf-8\") as f:\n    print(sum(int(line) for line in f))",
         "input": "",
-        "output": "20"
+        "output": "20",
+        "quiz": "files.4"
       },
       {
         "heading": "빈 파일 판별하기",
         "body": "빈 파일을 read()로 읽으면 빈 문자열이므로 길이는 0입니다.",
         "code": "with open(\"empty.txt\", \"w\", encoding=\"utf-8\") as f:\n    f.write(\"\")\nwith open(\"empty.txt\", encoding=\"utf-8\") as f:\n    print(len(f.read()))",
         "input": "",
-        "output": "0"
+        "output": "0",
+        "quiz": "files.5"
       }
     ]
   },
@@ -397,7 +432,8 @@
         "body": "생성자 인수 A를 인스턴스의 code 속성에 저장합니다.",
         "code": "class Item:\n    def __init__(self, code):\n        self.code = code\n\nitem = Item(input())\nprint(item.code)",
         "input": "A",
-        "output": "A"
+        "output": "A",
+        "quiz": "classes.1"
       },
       {
         "lesson": "class",
@@ -412,21 +448,24 @@
         "body": "같은 클래스로 만든 두 카운터 가운데 첫 번째의 값만 올립니다.",
         "code": "class Counter:\n    def __init__(self):\n        self.n = 0\n\na, b = Counter(), Counter()\na.n += 1\nprint(a.n, b.n)",
         "input": "",
-        "output": "1 0"
+        "output": "1 0",
+        "quiz": "classes.3"
       },
       {
         "heading": "속성으로 면적 계산하기",
         "body": "area 메서드는 호출 시 현재 객체의 두 변 길이를 읽어 곱합니다.",
         "code": "class Box:\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n\n    def area(self):\n        return self.w * self.h\n\nprint(Box(3, 4).area())",
         "input": "",
-        "output": "12"
+        "output": "12",
+        "quiz": "classes.4"
       },
       {
         "heading": "객체를 문자열로 표시하기",
         "body": "print가 객체를 문자열로 바꿀 때 __str__이 반환한 내용을 사용합니다.",
         "code": "class Ticket:\n    def __init__(self, number):\n        self.number = number\n\n    def __str__(self):\n        return f\"T-{self.number:03d}\"\n\nprint(Ticket(7))",
         "input": "",
-        "output": "T-007"
+        "output": "T-007",
+        "quiz": "classes.5"
       }
     ]
   },
@@ -448,28 +487,32 @@
         "body": "findall은 일치한 숫자 묶음을 등장 순서대로 문자열 목록에 담습니다.",
         "code": "import re\nprint(re.findall(r\"[0-9]+\", input()))",
         "input": "x3y42",
-        "output": "['3', '42']"
+        "output": "['3', '42']",
+        "quiz": "patterns.2"
       },
       {
         "heading": "코드 형식 전체 검사하기",
         "body": "대문자 두 글자, 하이픈, 숫자 세 자리로 문자열 전체가 이루어졌는지 검사합니다.",
         "code": "import re\nprint(bool(re.fullmatch(r\"[A-Z]{2}-[0-9]{3}\", input())))",
         "input": "AB-007",
-        "output": "True"
+        "output": "True",
+        "quiz": "patterns.3"
       },
       {
         "heading": "반복 공백 하나로 줄이기",
         "body": "sub는 공백 문자가 한 번 이상 이어지는 각 구간을 공백 하나로 치환합니다.",
         "code": "import re\nprint(re.sub(r\"\\s+\", \" \", input()))",
         "input": "A   B  C",
-        "output": "A B C"
+        "output": "A B C",
+        "quiz": "patterns.4"
       },
       {
         "heading": "그룹에서 월과 일 꺼내기",
         "body": "괄호로 묶은 부분은 번호로 읽을 수 있습니다. 두 번째 그룹의 03은 문자열이므로 앞의 0이 유지됩니다.",
         "code": "import re\nm = re.fullmatch(r\"([0-9]{2})/([0-9]{2})\", input())\nif m:\n    print(m.group(1), m.group(2))",
         "input": "12/03",
-        "output": "12 03"
+        "output": "12 03",
+        "quiz": "patterns.5"
       }
     ]
   }

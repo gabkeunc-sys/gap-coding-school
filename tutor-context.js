@@ -1,13 +1,14 @@
 const words = text => new Set(text.toLowerCase().match(/[a-z_][a-z_0-9]*|[가-힣]{2,}/g) || []);
 
 export function notesFor(chapters, lessons) {
-  const hints = new Map(lessons.map(lesson => [lesson.id, lesson.hint]));
+  const quizzes = new Map(lessons.map(lesson => [lesson.id, lesson]));
   return chapters.flatMap(chapter => chapter.examples.map((item, index) => {
-    const id = item.lesson || chapter.id + '.' + (index + 1);
+    const id = item.quiz || item.lesson || chapter.id + '.' + (index + 1);
+    const quiz = quizzes.get(id);
     const example = [item.code, '예제 입력', item.input || '(입력 없음)', '예제 출력', item.output].join('\n');
     const heading = chapter.title + ' · ' + item.heading;
-    return {id, heading, body:item.body, example, hint:hints.get(id) || '',
-      text:[heading, chapter.overview, item.body, example].join('\n')};
+    return {id, heading, body:item.body, example, hint:quiz?.hint || '',
+      text:[heading, chapter.overview, item.body, example, quiz?.task || ''].join('\n')};
   }));
 }
 

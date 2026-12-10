@@ -1,5 +1,5 @@
 import {db} from './access.js';
-import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=chapters1';
+import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=quiz1';
 import {similarities} from './tutor-search.js?v=chapters1';
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
@@ -7,13 +7,18 @@ import {coursePage} from './course-ui.js?v=2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
-const [lessons,chapters]=await Promise.all(['./lessons.json?v=verified1','./assets/chapter-rag.json?v=1'].map(url=>fetch(url).then(r=>r.json())));
+const [lessons,chapters]=await Promise.all(['./lessons.json?v=quiz1','./assets/chapter-rag.json?v=quiz1'].map(url=>fetch(url).then(r=>r.json())));
 const corpus=notesFor(chapters,lessons);
 for(const [index,chapter] of chapters.entries()){
  $('chapterSelect').add(new Option((index+1)+'장 · '+chapter.title,chapter.id));
 }
 $('chapterSelect').onchange=()=>showChapter($('chapterSelect').value);
-$('exampleSelect').onchange=showExample;
+$('returnNotes').onclick=()=>{
+ const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id));
+ showChapter(chapter.id);go('notes');
+ requestAnimationFrame(()=>document.getElementById('note-'+lesson.id)?.scrollIntoView({block:'start'}));
+};
+const exerciseById=new Map(lessons.map(ex=>[ex.id,ex]));
 const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
 let user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
 let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
@@ -32,7 +37,7 @@ async function select(id){
  if (activeHelp) changeMode();
  lastRun=null;
  const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
- showNotes();$('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
+ $('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
  $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
  const local=JSON.parse(localStorage.getItem(key('draft'))||'null');setCode(local?.code??selected.starter);$('stdin').value=local?.stdin??selected.cases[0][0];
  lastOutput='';$('output').textContent='실행 버튼을 누르면 결과가 표시됩니다.';assisted=!!localStorage.getItem(key('hint'));pending=null;$('chat').replaceChildren();note(user?'개인 학습 기록':'이 기기에 자동 저장');
@@ -41,7 +46,7 @@ async function select(id){
  if(data&&lesson.id===id&&owner===uid&&before===$('code').value&&input===$('stdin').value&&(!local||data.updated_at>local.at)){setCode(data.code);$('stdin').value=data.stdin}}
 }
 for(const l of lessons)$('lesson').add(option(l.title,l.id));
-$('lesson').onchange=()=>{persist();select($('lesson').value)};
+$('lesson').onchange=()=>{go('practice/'+$('lesson').value)};
 $('code').oninput=()=>{lines();remember()};$('stdin').oninput=remember;
 $('code').onblur=persist;$('stdin').onblur=persist;
 $('code').onscroll=()=>$('lines').scrollTop=$('code').scrollTop;
@@ -123,11 +128,11 @@ async function ask(q){
  const evidence=runEvidence(current,snapshot,lastRun);
  working=true;activeHelp={q};$('ask').querySelector('button').disabled=true;
  assisted=true;localStorage.setItem(key('hint'),'1');post(q);$('question').value='';
- const chapter=chapters.find(ch=>ch.id===$('chapterSelect').value);
- const index=$('exampleSelect').selectedIndex;
+ const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===current.id));
+ const index=chapter.examples.findIndex(ex=>(ex.quiz||ex.lesson)===current.id);
  const item=chapter.examples[index];
  const explainRun=q==='현재 코드와 실행 결과를 설명해 주세요.';
- const anchor=explainRun?current.id:(item.lesson || chapter.id+'.'+(index+1));
+ const anchor=current.id;
  const query=[q,explainRun?current.title:item.heading].join(' ');
  let scores=[];
  if(!phone && m!=='rule'){
@@ -202,48 +207,59 @@ async function showLearning(){
  }catch(err){loading.textContent='학습 기록 조회 실패 · '+err.message}
 }
 function go(to){if(location.hash==='#/'+to)applyRoute();else location.hash='/'+to}
-function showNotes(){
- const chapter=chapters.find(ch=>ch.examples.some(ex=>ex.lesson===lesson.id));
- showChapter(chapter.id,chapter.examples.findIndex(ex=>ex.lesson===lesson.id));
+function node(tag,text){
+ const el=document.createElement(tag);el.textContent=text;return el;
 }
-function showChapter(id,index=0){
- const chapter=chapters.find(ch=>ch.id===id);
- $('chapterSelect').value=id;
+function showChapter(id){
+ const chapter=chapters.find(ch=>ch.id===id)||chapters[0];
+ $('chapterSelect').value=chapter.id;
+ $('chapterTitle').textContent=chapter.title;
  $('chapterIntro').textContent=chapter.overview;
- $('exampleSelect').replaceChildren(...chapter.examples.map((ex,i)=>new Option((i+1)+'. '+ex.heading,i)));
- $('exampleSelect').selectedIndex=index;
- showExample();
-}
-function showExample(){
- const chapter=chapters.find(ch=>ch.id===$('chapterSelect').value);
- const item=chapter.examples[$('exampleSelect').selectedIndex];
- $('noteHeading').textContent=item.heading;$('noteBody').textContent=item.body;
- $('noteExample').textContent=item.code;$('noteInput').textContent=item.input||'(입력 없음)';
- $('noteOutput').textContent=item.output;
- $('workedExample').open=true;
+ const blocks=chapter.examples.map((example,index)=>{
+   const quiz=exerciseById.get(example.quiz||example.lesson);
+   const section=document.createElement('section');section.className='lecture-example';section.id='note-'+quiz.id;
+   section.append(node('h2','예제 '+(index+1)+' · '+example.heading),node('p',example.body),node('pre',example.code));
+   const io=document.createElement('dl');io.className='lecture-io';
+   for(const [label,value] of [['예제 입력',example.input||'(입력 없음)'],['실행 결과',example.output]]){
+     const box=document.createElement('div');box.append(node('dt',label),node('dd',value));io.append(box);
+   }
+   const exercise=document.createElement('section');exercise.className='lecture-quiz';
+   const link=node('a','실습에서 풀기 →');link.href='#/practice/'+encodeURIComponent(quiz.id);
+   exercise.append(node('h3','퀴즈 '+(index+1)),node('p',quiz.task),link);
+   section.append(io,exercise);return section;
+ });
+ $('chapterExamples').replaceChildren(...blocks);
 }
 function focusPanel(target){
  if(target==='ask')toggle(false);
- const el=$(target==='ask'?'question':target==='notes'?'chapterSelect':'code');
- if(target==='notes')document.querySelector('.inline-note').open=true;
+ const el=$(target==='ask'?'question':'code');
  el.focus({preventScroll:true});
  if(matchMedia('(max-width:759px)').matches)el.scrollIntoView({block:'nearest'});
 }
 async function applyRoute(){
  if(!studioReady)return;
- let wanted=location.hash.slice(2);
+ const [screen,quizId]=location.hash.slice(2).split('/');
+ let wanted=screen;
+ if(screen==='practice' && exerciseById.has(quizId) && lesson.id!==quizId){
+  if(busy)stop('실행을 중지했습니다.');
+  persist();const opening=location.hash;await select(quizId);if(location.hash!==opening)return;
+ }
  const teacher=memberProfile.member_kind==='professor'&&!adminMode;
  const initial='practice';
 
  if(!['notes','practice','ask','exams','grades','dashboard',...(teacher?['course','analysis','manage-exams']:[])].includes(wanted)){wanted=initial;history.replaceState(null,'','#/'+wanted)}
- const work=['notes','practice','ask'].includes(wanted),wasWork=['notes','practice','ask'].includes(currentView);
+ const work=['practice','ask'].includes(wanted),wasWork=['practice','ask'].includes(currentView);
  const chartArea=document.querySelector('.insight-board');if(chartArea.parentElement!==$('dashboard'))$('dashboard').insertBefore(chartArea,$('records'));
  currentView=wanted;if(!work||!wasWork)closeLearning();
  const learning=['grades','dashboard'].includes(wanted);
- $('extra').hidden=learning||work;$('practice').hidden=!work;
+ $('lecture').hidden=wanted!=='notes';$('extra').hidden=learning||work||wanted==='notes';$('practice').hidden=!work;
  const labels={notes:'강의노트',practice:'실습',analysis:'수업 현황 분석',course:'수업 설정',exams:'시험',grades:'성적',dashboard:'대시보드','manage-exams':'시험·평가 설정'};
  $('place').textContent=work?'파이썬 실습실':labels[wanted];
  for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===wanted||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+ if(wanted==='notes'){
+   if(!$('chapterExamples').children.length)showChapter(chapters[0].id);
+   return;
+ }
  if(learning){$('dashboard').querySelector('h2').textContent=wanted==='grades'?'내 성적':'내 대시보드';$('dashboard').querySelector('.insight-board').hidden=wanted==='grades';await showLearning();return}
  if(work){if(!wasWork)toggle(false);if(wasWork||wanted!=='practice')focusPanel(wanted);return}
  $('extraTitle').textContent=labels[wanted];$('extraContent').className='';
