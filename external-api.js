@@ -4,6 +4,12 @@ const formats = {
   gemini: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
 };
 
+const modelChoices = {
+  chat: ['gpt-4.1-mini'],
+  messages: ['claude-haiku-5-5'],
+  gemini: ['gemini-3.5-flash-lite', 'gemini-3.5-flash']
+};
+
 function endpointFor(settings) {
   const url = new URL(settings.endpoint.replace('{model}', encodeURIComponent(settings.model)));
   if (url.protocol !== 'https:' || url.username || url.password || url.hash)
@@ -15,18 +21,29 @@ export function configureApi(userId, changed) {
   const field = id => document.getElementById(id);
   const slot = 'gap:external-api:' + userId;
   const read = () => JSON.parse(localStorage.getItem(slot) || 'null');
+  function setProvider(format, saved) {
+    field('apiFormat').value = format;
+    field('apiEndpoint').value = saved?.endpoint || formats[format];
+    const choices = modelChoices[format];
+    field('apiModels').replaceChildren(...choices.map(id => new Option(id, id)));
+    field('apiModel').value = saved?.model || choices[0];
+  }
   function edit() {
     const saved = read();
-    field('apiFormat').value = saved?.format || 'chat';
-    field('apiEndpoint').value = saved?.endpoint || formats.chat;
-    field('apiModel').value = saved?.model || '';
+    setProvider(saved?.format || 'chat', saved);
     field('apiKey').value = '';
     field('apiKey').placeholder = saved ? '저장됨 · 변경할 때만 입력' : 'API 키';
     field('apiStatus').textContent = '';
   }
   edit();
   field('personalSettings').addEventListener('click', edit);
-  field('apiFormat').onchange = () => {field('apiEndpoint').value = formats[field('apiFormat').value]};
+  field('apiFormat').onchange = () => {
+    const format = field('apiFormat').value, saved = read();
+    setProvider(format, saved?.format === format ? saved : null);
+    field('apiKey').value = '';
+    field('apiKey').placeholder = saved?.format === format ? '저장됨 · 변경할 때만 입력' : 'API 키';
+    field('apiStatus').textContent = '';
+  };
   field('apiSettings').onsubmit = event => {
     event.preventDefault();
     try {

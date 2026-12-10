@@ -1,7 +1,7 @@
 import {db} from './access.js';
 import {notesFor, runEvidence, localExplanation} from './tutor-context.js?v=echo1';
 import {similarities} from './tutor-search.js?v=codeRag1';
-import {configureApi, requestAnswer} from './external-api.js';
+import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
