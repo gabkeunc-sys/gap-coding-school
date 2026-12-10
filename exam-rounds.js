@@ -69,11 +69,11 @@ export async function openRounds(root,db,{course='',courses=[],admin=false}={}){
         if(exam){
           const scores=results.filter(v=>v.exam_id===exam.id);
           node(info,'small',new Date(exam.opens_at).toLocaleString('ko-KR')+' ~ '+new Date(exam.closes_at).toLocaleString('ko-KR')+' · 제출 '+scores.length+'명');
-          button(card,state==='마감'?'결과 보기':'시험지 보기',()=>{main.replaceChildren();node(main,'h1',title(r));button(main,'목록',safe(list));exam.questions.forEach((q,i)=>renderItem(main,q,i+1,{db,readonly:true}));if(state==='마감'){node(main,'h2','제출 결과');if(!scores.length)node(main,'p','제출 기록이 없습니다.');scores.forEach(s=>node(main,'p',s.name+' · '+s.score+'점'))}});
-        }else button(card,'이어서 출제',safe(()=>load(r.id)),'primary');
+          button(card,state==='마감'?'결과 조회':'시험지 조회',()=>{main.replaceChildren();node(main,'h1',title(r));button(main,'목록',safe(list));exam.questions.forEach((q,i)=>renderItem(main,q,i+1,{db,readonly:true}));if(state==='마감'){node(main,'h2','제출 결과');if(!scores.length)node(main,'p','제출 기록이 없습니다.');scores.forEach(s=>node(main,'p',s.name+' · '+s.score+'점'))}});
+        }else button(card,'편집',safe(()=>load(r.id)),'primary');
       });
       const next=(current.at(-1)?.round_no||0)+1;
-      const create=button(cards,'＋ '+next+'회차 시험 만들기',safe(async()=>{const id=await rpc('round_create',{c:course,n:next});await load(id)}),'primary');create.disabled=!course;
+      const create=button(cards,'＋ '+next+'회차 시험 생성',safe(async()=>{const id=await rpc('round_create',{c:course,n:next});await load(id)}),'primary');create.disabled=!course;
     }
     draw();
   }
@@ -116,21 +116,21 @@ export async function openRounds(root,db,{course='',courses=[],admin=false}={}){
     function summary(){metrics.textContent=r.items.length+'/'+r.target+'문항 · '+counts(r.items)+' · 배점 '+total(r.items)+'/'+r.points+'점'}
     function action(text,fn,style){return button(actions,text,safe(fn),style)}
     action('회차 목록',async()=>{await flush();closed=true;course=r.course;await list()});
-    action('작성본 저장',()=>flush());
+    action('저장',()=>flush());
     action('시험지 미리보기',async()=>{await flush();view='preview';paint()});
-    action('공개 전 점검',async()=>{await flush();view='publish';paint()},'primary');
+    action('검수',async()=>{await flush();view='publish';paint()},'primary');
     function paint(){
       work.replaceChildren();summary();
       if(view!=='edit'){
-        button(work,'편집으로',()=>{view='edit';paint()});
+        button(work,'편집',()=>{view='edit';paint()});
         if(view==='preview'){r.items.forEach((q,i)=>renderItem(work,q,i+1,{db,readonly:true}));return}
-        node(work,'h2','공개 전 점검');let issues=0;
+        node(work,'h2','검수');let issues=0;
         r.items.forEach((q,i)=>{const issue=check(q);if(issue){issues++;button(work,(i+1)+'번 · '+issue,()=>{selected=i;view='edit';paint()})}});
         if(r.items.length!==r.target||total(r.items)!==r.points){issues++;node(work,'p','목표 문항 수와 총배점을 맞춰 주세요.')}
         if(issues)return;
         const form=node(work,'form','','round-schedule');
         const dates=['응시 시작','응시 마감','결과 공개'].map(label=>{const n=field(form,label,'',()=>{},'datetime-local');n.required=true;return n});
-        const submit=node(form,'button',title(r)+' 공개','primary');submit.type='submit';
+        const submit=node(form,'button','공개','primary');submit.type='submit';
         form.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const [op,cl,release_at]=dates.map(n=>new Date(n.value).toISOString());if(cl<=op||release_at<op)throw Error('응시 마감과 결과 공개 일시를 확인하세요.');await flush();await rpc('round_publish',{rid:r.id,rev:r.revision,op,cl,release_at});closed=true;await list()}catch(err){message.textContent=err.message;submit.disabled=false}};
         return;
       }
@@ -144,7 +144,7 @@ export async function openRounds(root,db,{course='',courses=[],admin=false}={}){
       r.items.forEach((q,i)=>{const b=button(nav,'',()=>{selected=i;mark();paint()});b.className='round-index';b.setAttribute('aria-current',i===selected?'true':'false');buttons.push(b)});
       function indexes(){r.items.forEach((q,i)=>{buttons[i].textContent=(i+1)+'. '+q.kind+' · '+(q.prompt||'질문 입력')})}
       indexes();
-      for(const kind of ['객관식','주관식'])button(nav,'＋ '+kind,()=>{if(r.items.length>=60){message.textContent='최대 60문항입니다.';return}r.items.push({kind,prompt:'',weight:5,explanation:'',...(kind==='객관식'?{choices:['','','',''],key:null}:{answer:''})});selected=r.items.length-1;mark();paint()});
+      for(const kind of ['객관식','주관식'])button(nav,kind+' 추가',()=>{if(r.items.length>=60){message.textContent='최대 60문항입니다.';return}r.items.push({kind,prompt:'',weight:5,explanation:'',...(kind==='객관식'?{choices:['','','',''],key:null}:{answer:''})});selected=r.items.length-1;mark();paint()});
       const q=r.items[selected];if(!q)return;
       const tabs=node(grid,'div','','round-tabs');grid.dataset.tab='input';
       for(const [key,text] of [['input','입력 화면'],['preview','출력 화면']])button(tabs,text,()=>{grid.dataset.tab=key});
@@ -165,7 +165,7 @@ export async function openRounds(root,db,{course='',courses=[],admin=false}={}){
       field(form,'배점',q.weight,v=>update('weight',Number(v)),'number');
       field(form,'해설',q.explanation,v=>update('explanation',v),'textarea');
       const controls=node(form,'div','','round-bar');
-      for(const [delta,text] of [[-1,'위로'],[1,'아래로']]){
+      for(const [delta,text] of [[-1,'위로 이동'],[1,'아래로 이동']]){
         const next=selected+delta;button(controls,text,()=>{[r.items[selected],r.items[next]]=[r.items[next],q];selected=next;mark();paint()}).disabled=next<0||next>=r.items.length;
       }
       button(controls,'문항 제외',()=>{if(confirm((selected+1)+'번 문항을 이 회차에서 제외할까요?')){r.items.splice(selected,1);selected=Math.max(0,selected-1);mark();paint()}});

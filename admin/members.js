@@ -1,4 +1,4 @@
-import {openRounds} from '../exam-rounds.js?v=round1';
+import {openRounds} from '../exam-rounds.js?v=labels1';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';

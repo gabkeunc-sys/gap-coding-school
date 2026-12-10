@@ -1,4 +1,4 @@
-import {openRounds} from './exam-rounds.js?v=round1';
+import {openRounds} from './exam-rounds.js?v=labels1';
 import {renderItem} from './exam-paper.js?v=img1';
 import {choiceNumber} from './exam-number.js?v=img1';
 const el=(tag,text='',parent)=>{const n=document.createElement(tag);n.textContent=text;if(parent)parent.append(n);return n};
