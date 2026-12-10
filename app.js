@@ -8,9 +8,9 @@ import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './
 import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
-import {renderInsights,resetInsights} from './insights.js?v=4';
+import {renderInsights,resetInsights} from './insights.js?v=metrics5';
 import {cachedModelFiles} from './model-cache.js';
-import {coursePage} from './course-ui.js?v=results4';
+import {coursePage} from './course-ui.js?v=metrics5';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
@@ -302,8 +302,21 @@ async function showLearning(){
  for(let start=500;attempts.length===start;start+=500){
  const page=await db.from('python_submissions').select('id,lesson,score,assisted,created_at').eq('member_id',user.id).order('created_at',{ascending:false}).order('id').range(start,start+499);
  if(page.error)throw page.error;attempts.push(...page.data)}
- if(version!==learningVersion)return;loading.remove();if(currentView!=='grades')renderInsights(db,lessons,attempts,state.data);
+ if(version!==learningVersion)return;loading.remove();
  const records=state.data,find=(metric,item)=>records.find(r=>r.metric===metric&&r.item===item)?.value;
+ const latest=new Map();
+ for(const row of attempts)if(!latest.has(row.lesson))latest.set(row.lesson,row.score);
+ const exampleIds=chapter=>[...new Set(chapter.examples.map(ex=>ex.quiz||ex.lesson).filter(Boolean))];
+ const mean=values=>values.length?Math.round(values.reduce((sum,v)=>sum+v,0)/values.length):null;
+ const measured=ids=>ids.filter(id=>latest.has(id)).map(id=>Number(find('score',id)??latest.get(id)));
+ if(currentView==='dashboard'){
+  const result=await db.rpc('course_workspace',{c:memberProfile.course});
+  if(version!==learningVersion)return;
+  if(result.error)throw result.error;
+  const exams=result.data.exams.filter(e=>e.attempt?.submitted && e.attempt.score!=null);
+  const comparison=[mean(measured([...new Set(chapters.flatMap(exampleIds))])),mean(exams.map(e=>Number(e.attempt.score)))];
+  renderInsights(db,lessons,attempts,state.data,undefined,{comparison});
+ }
  const name=id=>lessons.find(l=>l.id===id)?.title||id;
  const pct=Number(find('progress','python')??0);
  if(assignedPrefs.goal)add('p','과정 목표 · '+assignedPrefs.goal);if(assignedPrefs.pass_mark!=null)add('p','목표 성취 점수 · '+assignedPrefs.pass_mark+'점');add('h3','전체 진도 · '+pct+'%');const bar=add('progress','');bar.max=100;bar.value=pct;bar.setAttribute('aria-label','전체 진도');
@@ -312,7 +325,13 @@ async function showLearning(){
  practiceButton(lesson.id,'이어서 풀기 · '+lesson.title);
  const next=find('recommendation','python');
  if(next){add('h3','다음 추천 문제');if(lessons.some(l=>l.id===next))practiceButton(next,name(next));else add('p',String(next))}
- const gradesMode=currentView==='grades';if(gradesMode){list.replaceChildren();const examGrades=add('div','');coursePage(examGrades,{db,course:memberProfile.course,lessons,view:'grades'})}add('h3','문제별 성적');const table=add('table',''),head=add('tr','',table);
+ const gradesMode=currentView==='grades';if(gradesMode){list.replaceChildren();const examGrades=add('div','');coursePage(examGrades,{db,course:memberProfile.course,lessons,view:'grades'})}
+ add('h2','학습이해도');
+ for(const [i,chapter] of chapters.entries()){
+  const ids=exampleIds(chapter),values=measured(ids);
+  add('p',(i+1)+'장 · '+chapter.title+' · '+(values.length?mean(values)+'%':'미측정')+' · 예시 제출 '+values.length+'/'+ids.length+'개');
+ }
+ add('h3','실습별 제출 기록');const table=add('table',''),head=add('tr','',table);
  for(const t of ['문제','현재 점수','최고점','제출'])add('th',t,head);
  for(const l of lessons){const history=attempts.filter(x=>x.lesson===l.id);const row=add('tr','',table);
  const b=add('button',l.title,add('td','',row));b.onclick=()=>{if(busy)return;persist();select(l.id);go('practice')};
@@ -323,7 +342,7 @@ async function showLearning(){
  if(!reviews.length)add('p','아직 복습 기록이 없습니다.');for(const r of reviews)add('p',name(r.item)+' · '+r.value);
  const details=add('details','');add('summary','제출 이력 ('+attempts.length+'회)',details);
  for(const r of attempts)add('p',new Date(r.created_at).toLocaleString('ko-KR')+' · '+name(r.lesson)+' · '+r.score+'점'+(r.assisted?' · 도움 사용':''),details);
- }catch(err){loading.textContent='학습 기록 조회 실패 · '+err.message}
+ }catch(err){if(version===learningVersion)add('p','학습 기록 조회 실패 · '+err.message)}
 }
 function go(to){if(location.hash==='#/'+to)applyRoute();else location.hash='/'+to}
 function node(tag,text){
@@ -383,7 +402,7 @@ async function applyRoute(){
 }
 for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{go(b.dataset.route==='exams'&&memberProfile.member_kind==='professor'&&!adminMode?'manage-exams':b.dataset.route)};
 window.addEventListener('hashchange',applyRoute);
-$('homeDash').onclick=()=>go('dashboard');$('close').onclick=()=>go('practice');
+$('homeDash').onclick=()=>go('dashboard');
 await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}

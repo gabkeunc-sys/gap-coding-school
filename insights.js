@@ -9,6 +9,8 @@ export function resetInsights(){
  revision++;worker?.terminate();worker=null;aggregates=null;
  for(const chart of charts.values())chart.destroy();
  charts.clear();
+ const comparison=$('metric-comparison');
+ if(comparison){comparison.hidden=true;$('comparison-values').textContent=''}
  for(const id of ['trend','distribution','mastery','tasks']){
   $('values-'+id).replaceChildren();$('empty-'+id).textContent='';
  }
@@ -39,6 +41,15 @@ function draw(id,type,labels,values,unit,empty){
 }
 export function renderInsights(db,lessons,attempts,records,start=weekStart(),options={}){
  resetInsights();
+ if(options.comparison && $('metric-comparison')){
+  const labels=['학습이해도','학업성취'],values=options.comparison,units=['%','점'];
+  $('metric-comparison').hidden=false;
+  $('comparison-values').textContent=labels.map((label,i)=>label+' '+(values[i]==null?'미측정':values[i]+units[i])).join(' · ');
+  if(window.Chart)charts.set('comparison',new window.Chart($('plot-comparison'),{
+   type:'bar',data:{labels,datasets:[{data:values,backgroundColor:['#d79618','#28756b'],maxBarThickness:64}]},
+   options:{responsive:true,maintainAspectRatio:false,animation:false,scales:{y:{min:0,max:100}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+units[c.dataIndex]}}}}
+  }));
+ }
  const days=Array.from({length:options.days||7},(_,i)=>dateKey(start+i*dayMs));
  const counts=days.map(()=>0),sums=days.map(()=>0),bins=[0,0,0,0],byTask=new Map();
  for(const row of attempts){

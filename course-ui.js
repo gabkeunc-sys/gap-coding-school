@@ -52,7 +52,7 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
  if(root.firstChild!==page)return;
  const prefs=data.settings||{},exams=data.exams||[];
  if(view==='grades'){
-  el('h2','시험 성적',page);const completed=exams.filter(e=>e.attempt?.submitted);
+  el('h2','학업성취',page);const completed=exams.filter(e=>e.attempt?.submitted);
   if(!completed.length)el('p','아직 제출한 시험이 없습니다.',page);
   for(const exam of completed){
    const card=el('section','',page);card.className='exam-row';el('h3',exam.title,card);
