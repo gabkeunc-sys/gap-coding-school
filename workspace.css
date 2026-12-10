@@ -48,3 +48,38 @@ body #practice.help-folded{grid-template-columns:minmax(0,32fr) minmax(0,68fr) 4
 .tutor-status{display:flex;align-items:center;gap:8px}
 #tutorLoader:not([hidden]){display:block;flex:0 0 60px;height:60px}
 #tutorLoader .coding-boy{transform:scale(.47);transform-origin:top left}
+
+/* Learning assistant */
+body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;gap:10px;height:calc(100dvh - var(--top));min-height:0;padding:clamp(12px,1.3vw,22px);overflow:hidden;background:#fffbf3;color:#2b2722}
+#helpDrawer [hidden]{display:none!important}
+#helpDrawer svg{width:18px;height:18px;flex:none;vertical-align:middle}
+.tutor-head,.tutor-head h2,.model-line,.model-choice,.quick-actions,.quick-actions button{display:flex;align-items:center}
+.tutor-head{justify-content:space-between}.tutor-head h2{gap:9px;margin:0;font-size:21px;letter-spacing:-.04em}.tutor-head h2 svg{width:23px;height:23px}
+#collapse,#expand{border:0;background:transparent;padding:6px;color:#625645;position:relative}
+#expand.unread::after{content:"";position:absolute;right:2px;top:1px;width:8px;height:8px;background:#e17800;border-radius:100%}
+.model-line{flex-wrap:wrap;gap:6px 10px}.model-choice{gap:6px;position:relative;background:#fff0c3;border:1px solid #e7cf8b;border-radius:7px;padding:6px;color:#463712}
+.model-choice select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.model-choice:focus-within{outline:2px solid #926000}
+#helpDrawer #location{padding:0;background:transparent;font-size:12px}
+.model-choice svg:last-of-type{width:12px}.model-line #state{font-size:12px;color:#695c4b}
+#state[data-kind=ready]::before{content:'✓ ';color:#27663b}#state[data-kind=error]::before{content:'⚠ ';color:#944200}
+#modelControls button,.quick-actions button,.tutor-answer button{background:transparent;border:1px solid #d8cdb7;color:#504331;font-size:12px;border-radius:8px;padding:6px 9px}
+#download::before{content:'↓ ';font-weight:bold}#meter{width:100%;accent-color:#df890b}#fileState{overflow-wrap:anywhere}
+#discussion{min-height:0;flex:1;overflow:auto;border-top:1px solid #e5dccc;padding-top:12px;overscroll-behavior:contain}
+#helpDrawer #chat{max-height:none;overflow:visible;display:grid;gap:14px}
+#chat .user-message{justify-self:end;background:#ffeeb8;color:#382c19;max-width:88%;margin:0;border-radius:12px 12px 2px 12px;overflow-wrap:anywhere}
+.tutor-answer{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}.tutor-answer img{width:28px;height:28px}
+#chat .tutor-answer p{background:none;padding:0;line-height:1.65;overflow-wrap:anywhere;margin:0 0 8px}
+.tutor-answer pre{font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#eee9de;padding:8px;border-radius:6px;margin:0 0 8px}
+.tutor-answer button{display:flex;align-items:center;gap:5px;text-align:left;margin:4px 0}
+#discussion #tutorLoader:not([hidden]){display:flex;align-items:center;gap:5px;height:auto;padding:8px 0;font-size:13px;color:#68502d}
+.mini-boy{width:60px;height:60px;flex:none}.search-art{display:none}.searching .search-art{display:inline-flex;color:#966000;animation:tutor-search 1.6s ease-in-out infinite alternate}
+@keyframes tutor-search{to{transform:translateX(3px) rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){.searching .search-art{animation:none}}
+#helpDrawer #ask{flex:none;margin:0;border-top:1px solid #e5dccc;padding-top:10px}
+.quick-actions{gap:6px;margin-bottom:8px}.quick-actions button{gap:5px}.quick-actions svg{width:14px!important}
+.compose{display:flex;gap:5px;align-items:end;padding:6px;border:1px solid #c9bda5;border-radius:12px;background:#fff}
+.compose:focus-within{outline:2px solid #b87914}#helpDrawer #question{resize:none;min-width:0;min-height:48px;height:52px;background:transparent;border:0;outline:none}
+#sendQuestion{display:grid;place-items:center;width:35px;height:35px;border:0;border-radius:9px;background:#ff9e20;flex:none;color:#32200d}
+#helpDrawer button:disabled{opacity:.55}#helpDrawer button:not(:disabled):hover{background-color:#ffedbc}
+@media(max-width:759px){body #practice:not(.help-folded)>#helpDrawer{height:min(76dvh,650px);min-height:340px}}

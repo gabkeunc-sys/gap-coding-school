@@ -29,7 +29,14 @@ let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending
 let lastRun = null, activeHelp = null;
 const key=(part,id=lesson.id)=>'gap-school:'+owner+':'+id+':'+part;
 const note=text=>$('saveState').textContent=text;
-const showState=text=>$('state').textContent=text;
+function showState(text){
+ const pending=working && !$('tutorLoader').hidden && !/준비 완료|실패|오류/.test(text);
+ $('waitLabel').textContent=text;
+ $('tutorLoader').classList.toggle('searching',text.includes('검색 중'));
+ const state=$('state');
+ state.dataset.kind=/실패|오류/.test(text)?'error':pending?'busy':/준비 완료|질문 가능|전송 대기/.test(text)?'ready':'idle';
+ state.textContent=pending?'처리 중':text.replace('로딩 완료 · 질문 가능','준비 완료');
+}
 const option=(name,value)=>new Option(name,value);
 function lines(){ $('lines').textContent=$('code').value.split('\n').map((_,i)=>i+1).join('\n')}
 function setCode(value){$('code').value=value;lines()}
@@ -85,14 +92,15 @@ function run(submit){
  window.addEventListener('message',listen);python=frame;frame.src='./runner.html';document.body.append(frame)
 }
 $('run').onclick=()=>run(false);$('submit').onclick=()=>run(true);
-function post(text){const p=document.createElement('p');p.textContent=text;$('chat').append(p);p.scrollIntoView({block:'nearest'})}
+function scrollChat(){const area=$('discussion');area.scrollTop=area.scrollHeight}
+function post(text){const p=node('p',text);p.className='user-message';$('chat').append(p);scrollChat()}
 const modes=phone?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기반','rule'],['외부 API','api']];
 for(const [label,id] of modes)$('mode').add(option(label,id));
-function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중'):m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
+function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중')+' · Qwen':m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
 function setWorking(value){
  working=value;
- $('ask').querySelector('button').disabled=value;
- $('tutorLoader').hidden=!(value && $('mode').value==='local');
+ for(const button of $('ask').querySelectorAll('button'))button.disabled=value;
+ $('tutorLoader').hidden=!(value && $('mode').value!=='rule');
 }
 function changeMode(){
  activeHelp=null;epoch++;ai?.terminate();ai=null;ready=false;setWorking(false);
@@ -117,8 +125,8 @@ function prepare(prompt,ticket){
  ai.onerror=fail;ai.onmessage=({data})=>{if(ticket!==epoch||current!==ai)return;
  if(data.error){fail();return}if(data.status){showState(data.status);$('fileState').textContent=data.file?[data.file,data.percent==null?'':data.percent+'%'].filter(Boolean).join(' · '):'';
  if(data.percent==null)$('meter').removeAttribute('value');else $('meter').value=data.percent;return}
- if(data.ready){ready=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
- if(prompt){showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt})}
+ if(data.ready){ready=true;$('modelControls').hidden=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
+ if(prompt){showState('로컬 '+device+'에서 답변 작성 중');ai.postMessage({prompt})}
  else{setWorking(false);showState('로딩 완료 · 질문 가능')}return}
  if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
@@ -129,7 +137,31 @@ function displayHelp(help, answer) {
  if (help.evidence.includes('IndentationError')) fallback = '오류가 난 줄과 바로 위 블록의 들여쓰기 깊이를 비교하세요. ' + fallback;
  if (help.evidence.includes('NameError')) fallback = '오류에 표시된 변수 이름과 정의한 이름을 비교하세요. ' + fallback;
  const body = valid ? answer.trim() : fallback;
- post([help.evidence, body, '근거 · ' + help.method + ' · ' + help.notes.map(n => n.heading).join(', ')].join('\n\n'));
+ const row=document.createElement('article');row.className='tutor-answer';
+ const avatar=document.createElement('img');avatar.src='./assets/gap-logo.png';avatar.alt='';row.append(avatar);
+ const content=document.createElement('div');row.append(content);
+ content.append(node('pre',help.evidence));
+ for(const part of body.split(/(```[\s\S]*?```)/g).filter(Boolean)){
+   const fenced=part.startsWith('```');
+   content.append(node(fenced?'pre':'p',fenced?part.slice(3,-3).replace(/^[a-zA-Z0-9_+-]*\n/,''):part.trim()));
+ }
+ for(const note of help.notes){
+   const link=node('button','참고 강의노트 · '+note.heading);link.type='button';
+   link.prepend($('sourceIcon').content.cloneNode(true));
+   link.onclick=()=>{
+     const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===note.id));
+     if(!chapter)return;
+     showChapter(chapter.id);
+     document.getElementById('note-'+note.id)?.scrollIntoView({block:'start'});
+   };
+   content.append(link);
+ }
+ $('chat').append(row);
+ const area=$('discussion');
+ area.scrollTop+=row.getBoundingClientRect().top-area.getBoundingClientRect().top;
+ if($('practice').classList.contains('help-folded')){
+   $('expand').classList.add('unread');$('expand').ariaLabel='학습 도움 펼치기 · 새 답변';
+ }
 }
 async function ask(q){
  if(working||!q.trim())return;
@@ -145,7 +177,7 @@ async function ask(q){
  const query=[q,explainRun?current.title:item.heading].join(' ');
  let scores=[];
  if(!phone && m!=='rule'){
-   showState('강의노트 의미 검색 중 · 첫 사용 시 임베딩 모델 준비');
+   showState('관련 강의노트를 검색 중');
    scores=await similarities(corpus.map(n=>n.text),query);
  }
  if(ticket!==epoch || lesson!==current)return;
@@ -159,17 +191,19 @@ async function ask(q){
  ].join('\n');
  activeHelp={q,prompt,notes,method,evidence};
  if(m==='rule'){displayHelp(activeHelp,'');activeHelp=null;setWorking(false);return}
- if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('로딩 완료 · 답변 생성 중');ai.postMessage({prompt});return}
+ if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('로컬 '+device+'에서 답변 작성 중');ai.postMessage({prompt});return}
  try{if(!user)throw Error('외부 AI를 사용하려면 로그인하세요.');
  showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
  if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
- if(ticket===epoch){displayHelp(activeHelp,data.answer);activeHelp=null;$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
- catch(e){if(ticket===epoch){if(activeHelp)displayHelp(activeHelp,'');activeHelp=null;showState(e.message);$('question').value=q}}
+ if(ticket===epoch){setWorking(false);displayHelp(activeHelp,data.answer);activeHelp=null;$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
+ catch(e){if(ticket===epoch){setWorking(false);if(activeHelp)displayHelp(activeHelp,'');activeHelp=null;showState(e.message);$('question').value=q}}
  finally{if(ticket===epoch)setWorking(false)}
 }
+$('quickHint').onclick=()=>ask('현재 실습 문제를 풀 다음 단계의 힌트를 주세요.');
+$('quickExplain').onclick=()=>ask('현재 코드와 실행 결과를 설명해 주세요.');
 $('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;setWorking(true);prepare(null,epoch)};
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
-function toggle(closed){$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
+function toggle(closed){if(!closed){$('expand').classList.remove('unread');$('expand').ariaLabel='학습 도움 펼치기'}$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-5')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
