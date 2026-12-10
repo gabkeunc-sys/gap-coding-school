@@ -50,7 +50,6 @@ function verdict(){
  if(!lastRun)return;
  const stale=lastRun.code!==$('code').value || lastRun.stdin!==$('stdin').value;
  if(stale){box.dataset.state='old';box.textContent='이전 실행 결과';return}
- if(lastRun.submitted){box.textContent='제출 검사 결과';return}
  if(!lastRun.ok){box.dataset.state='error';box.textContent='! 실행 오류';return}
  const sample=lesson.cases.find(([input])=>input===lastRun.stdin);
  if(!sample){box.textContent='사용자 입력 · 실행 완료';return}
@@ -66,7 +65,7 @@ function persist(){const d=remember();if(!user)return;const row={member_id:user.
 saving=saving.catch(()=>{}).then(async()=>{const {error}=await db.from('python_drafts').upsert(row);if(owner===row.member_id&&lesson.id===row.lesson)note(error?'이 기기에 저장됨 · 연결 후 다시 저장하세요.':'개인 기록에 저장됨')})}
 async function select(id){
  if (activeHelp) changeMode();
- lastRun=null;verdict();
+ $('submission').hidden=true;lastRun=null;verdict();
  const selected=lessons.find(l=>l.id===id)||lessons[0];lesson=selected;localStorage.setItem('gap:last:'+owner,selected.id);
  $('lesson').value=selected.id;$('unit').textContent=selected.unit;$('title').textContent=selected.title;$('task').textContent=selected.task;
  $('sampleIn').textContent=selected.cases[0][0];$('sampleOut').textContent=selected.cases[0][1];
@@ -94,28 +93,60 @@ $('code').onblur=persist;$('stdin').onblur=persist;
 
 $('code').onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();const el=e.target;el.setRangeText('    ',el.selectionStart,el.selectionEnd,'end');el.dispatchEvent(new Event('input'))}if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('run').click()}};
 function release(){clearTimeout(timer);port?.close();port=null;busy=false;$('run').hidden=false;$('run').disabled=false;$('submit').disabled=false;$('lesson').disabled=false;$('stop').hidden=true}
-function stop(message){python?.remove();python=null;release();lastOutput=message;$('output').textContent=message}
+let grading=false;
+function stop(message){
+ python?.remove();python=null;
+ if(grading)$('submissionStatus').textContent=message;
+ else $('output').textContent=message;
+ grading=false;release();
+}
 $('stop').onclick=()=>stop('실행을 중지했습니다.');
 function run(submit){
  if(busy)return;
  if(submit&&!user){note('제출 기록을 저장하려면 로그인하세요.');return}
- lastRun=null;verdict();
  const d=draft(),selected=lesson,uid=owner;
- busy=true;$('run').hidden=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;$('output').textContent='파이썬 실행기 준비 중…';
+ grading=submit;
+ const status=submit?$('submissionStatus'):$('output');
+ if(submit){
+   $('submission').hidden=false;
+   $('caseDetails').open=false;$('caseDetails').hidden=true;
+ }else{lastRun=null;verdict()}
+ status.textContent=submit?'채점 중…':'파이썬 실행기 준비 중…';
+ busy=true;$('run').hidden=true;$('run').disabled=true;$('submit').disabled=true;$('lesson').disabled=true;$('stop').hidden=false;
  const inputs=submit?selected.cases.map(c=>c[0]):[d.stdin];
  const attempt=pending??crypto.randomUUID();if(submit)pending=attempt;
  const dispatch=()=>{const channel=new MessageChannel();port=channel.port1;
  port.onmessage=async({data})=>{clearTimeout(timer);if(data.error){stop('실행기 오류 · '+data.error);return}
  const rows=data.outputs;
- lastOutput=submit?rows.map((r,i)=>'입력 '+inputs[i]+'  |  문제에서 요구하는 출력 '+selected.cases[i][1]+'  |  내 출력 '+r.text.trimEnd()).join('\n'):rows[0].text.replace(/\n$/,'');
- lastRun={lesson:selected.id, ...d, submitted:submit, ok:rows[0].ok, output:lastOutput};
- $('output').textContent=lastOutput||'(출력 없음)';verdict();
- try{if(submit&&user?.id===uid){const results=rows.map(r=>r.ok?r.text.trimEnd():null);
- const {data:score,error}=await db.rpc('submit_python',{attempt,exercise:selected.id,source:d.code,results,used_hint:assisted});
- if(error)throw error;pending=null;note('제출 완료 · '+score+'점');persist()}}
- catch(e){note('제출 저장 실패 · 다시 제출하세요. '+e.message)}
- finally{release()}};
- python.contentWindow.postMessage({code:d.code,inputs},'*',[channel.port2]);$('output').textContent='실행 중…'};
+ const current=rows[inputs.indexOf(d.stdin)];
+ if(current){
+   lastOutput=current.text.replace(/\n$/,'');
+   lastRun={lesson:selected.id,...d,ok:current.ok,output:lastOutput};
+   $('output').textContent=lastOutput||'(출력 없음)';verdict();
+ }
+ if(!submit){release();return}
+ $('stop').hidden=true;
+ const results=rows.map(r=>r.ok?r.text.trimEnd():null);
+ let passed=0;
+ $('caseRows').replaceChildren();
+ selected.cases.forEach(([input,expected],i)=>{
+   const match=results[i]===expected;
+   if(match)passed++;
+   const row=document.createElement('tr');
+   for(const value of [input,expected,rows[i].text.trimEnd(),match?'통과':rows[i].ok?'불일치':'실행 오류'])
+     row.append(node('td',value||'(없음)'));
+   $('caseRows').append(row);
+ });
+ const summary=rows.length+'개 중 '+passed+'개 통과';
+ $('caseDetails').hidden=false;status.textContent=summary+' · 저장 중…';
+ try{
+   const {data:score,error}=await db.rpc('submit_python',{attempt,exercise:selected.id,source:d.code,results,used_hint:assisted});
+   if(error)throw error;
+   if(port!==channel.port1)return;
+   pending=null;status.textContent='제출 완료 · '+score+'점 · '+summary;persist();
+ }catch(e){if(port===channel.port1)status.textContent=summary+' · 저장 실패 · 다시 제출하세요.'}
+ finally{if(port===channel.port1){grading=false;release()}}};
+ python.contentWindow.postMessage({code:d.code,inputs},'*',[channel.port2]);if(!submit)status.textContent='실행 중…'};
  timer=setTimeout(()=>stop('실행 시간이 초과되었습니다. 코드를 확인하고 다시 실행하세요.'),90000);
  if(python){dispatch();return}
  const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-scripts');frame.hidden=true;

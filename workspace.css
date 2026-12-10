@@ -141,3 +141,9 @@ body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;
 .console-io label,.output-heading{min-height:21px;font-size:13px;font-weight:650;color:#ddd;margin:0 0 4px}
 .output-heading{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .output-heading #verdict{margin:0;font-size:12px;font-weight:500}
+
+#submission{margin-top:8px;padding-top:8px;border-top:1px solid #474b47;font-size:13px;color:#f3eacf}
+#caseDetails{margin-top:5px}
+#caseDetails summary{cursor:pointer;color:#ffd86d}
+#caseDetails table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px}
+#caseDetails th,#caseDetails td{padding:5px;text-align:left;vertical-align:top;border-bottom:1px solid #444a44;white-space:pre-wrap;overflow-wrap:anywhere}
