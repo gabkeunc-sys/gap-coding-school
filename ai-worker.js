@@ -1,4 +1,3 @@
-import {assistantText} from './tutor-context.js';
 import {cachedModelFiles} from './model-cache.js';
 import {config} from './config.js';
 let generate;
@@ -23,9 +22,9 @@ self.onmessage=async({data})=>{
    await generate('1+1=',{max_new_tokens:1,do_sample:false});
    postMessage({ready:true});return;
   }
-  if(data.task==='dashboard'){
+  if(data.task==='dashboard'||data.task==='rag'){
    const tokenizer=generate.tokenizer;
-   const ids=['A','B','C'].map(letter=>tokenizer.encode(letter,{add_special_tokens:false}).at(-1));
+   const ids=(data.task==='rag'?['A','B']:['A','B','C']).map(letter=>tokenizer.encode(letter,{add_special_tokens:false}).at(-1));
    const {LogitsProcessorList}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js');
    const processors=new LogitsProcessorList();
    let chosen=-1;
@@ -35,12 +34,10 @@ self.onmessage=async({data})=>{
     chosen=scores.indexOf(Math.max(...scores));
     logits.data.fill(-Infinity);logits.data[ids[chosen]]=0;return logits;
    });
-   await generate([{role:'system',content:'Choose the best next learning action. Answer A, B or C.'},{role:'user',content:data.prompt}],{max_new_tokens:1,do_sample:false,logits_processor:processors});
+   await generate([{role:'system',content:data.task==='rag'?'Choose the most relevant supplied course passage. Answer A or B.':'Choose the best next learning action. Answer A, B or C.'},{role:'user',content:data.prompt}],{max_new_tokens:1,do_sample:false,logits_processor:processors});
    if(chosen<0)throw Error('추천 결과가 없습니다.');
    postMessage({choice:chosen});return;
   }
-  const result=await generate([{role:'system',content:data.task==='dashboard'?'한국어로 학습 차트를 설명한다. 주어진 집계값만 사용한다. 기록이 없으면 미측정이라고 쓰고 첫 실습 제출을 안내한다.': '한국어로 파이썬을 가르칩니다. 실제 코드와 출력을 근거로 간결한 힌트를 주세요.'},{role:'user',content:data.prompt}],{max_new_tokens:160,do_sample:false,return_full_text:false});
-  const answer=result[0].generated_text;
-  postMessage({answer:assistantText(answer)});
+  throw Error('지원하지 않는 요청입니다.');
  }catch(e){postMessage({error:e.message||String(e)})}
 };

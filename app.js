@@ -1,6 +1,7 @@
 import {db} from './access.js';
-import {notesFor, rankNotes, runEvidence, usefulAnswer} from './tutor-context.js?v=concepts1';
-import {similarities} from './tutor-search.js?v=chapters1';
+import {notesFor, runEvidence} from './tutor-context.js?v=concepts1';
+import {configureApi, requestAnswer} from './external-api.js';
+let apiSettings=()=>null;
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=2';
@@ -96,7 +97,7 @@ function scrollChat(){const area=$('discussion');area.scrollTop=area.scrollHeigh
 function post(text){const p=node('p',text);p.className='user-message';$('chat').append(p);scrollChat()}
 const modes=phone?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기반','rule'],['외부 API','api']];
 for(const [label,id] of modes)$('mode').add(option(label,id));
-function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중')+' · Qwen':m==='rule'?'규칙 기반 · 로컬':'외부 API · OpenAI';$('disclosure').hidden=m!=='api'}
+function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중')+' · Qwen':m==='rule'?'규칙 기반 · 로컬':'외부 API'+(apiSettings()?' · '+apiSettings().model:'');$('apiComposer').hidden=m!=='api';$('question').disabled=m!=='api';$('disclosure').hidden=m!=='api'}
 function setWorking(value){
  working=value;
  for(const button of $('ask').querySelectorAll('button'))button.disabled=value;
@@ -117,7 +118,7 @@ async function detect(ticket){let gpu=false;try{gpu=!!(await navigator.gpu?.requ
  $('download').textContent=saved?'저장된 모델 불러오기':'모델 다운로드';$('download').disabled=false}
 function prepare(prompt,ticket){
  $('download').disabled=true;$('download').textContent='모델 준비 중';$('meter').hidden=false;$('meter').removeAttribute('value');$('fileState').textContent='';
- ai=new Worker('./ai-worker.js?v=rag1',{type:'module'});const current=ai;
+ ai=new Worker('./ai-worker.js?v=groundedApi1',{type:'module'});const current=ai;
  const fail=()=>{if(ticket!==epoch||current!==ai)return;ai.terminate();ai=null;ready=false;
  const pendingHelp=activeHelp;
  if(device==='GPU'){device='CPU';locationLabel();showState('CPU로 모델 준비 중');prepare(pendingHelp?.prompt || '',ticket);return}
@@ -126,21 +127,17 @@ function prepare(prompt,ticket){
  if(data.error){fail();return}if(data.status){showState(data.status);$('fileState').textContent=data.file?[data.file,data.percent==null?'':data.percent+'%'].filter(Boolean).join(' · '):'';
  if(data.percent==null)$('meter').removeAttribute('value');else $('meter').value=data.percent;return}
  if(data.ready){ready=true;$('modelControls').hidden=true;$('download').textContent='로딩 완료';$('meter').hidden=true;$('fileState').textContent='';
- if(prompt){showState('로컬 '+device+'에서 답변 작성 중');ai.postMessage({prompt})}
+ if(prompt){showState('로컬 '+device+'에서 강의노트 구절 선택 중');ai.postMessage({task:'rag',prompt})}
  else{setWorking(false);showState('로딩 완료 · 질문 가능')}return}
- if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,data.answer);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
+ if(Object.hasOwn(data,'choice')){if(activeHelp)displayHelp(activeHelp,activeHelp.passages[data.choice]);activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
 }
 function displayHelp(help, answer) {
- const valid = usefulAnswer(answer, help.prompt, help.q);
- let fallback = help.notes[0].body + ' ' + help.notes[0].hint;
- if (help.evidence.includes('IndentationError')) fallback = '오류가 난 줄과 바로 위 블록의 들여쓰기 깊이를 비교하세요. ' + fallback;
- if (help.evidence.includes('NameError')) fallback = '오류에 표시된 변수 이름과 정의한 이름을 비교하세요. ' + fallback;
- const body = valid ? answer.trim() : fallback;
+ const body=answer || help.passages[0];
  const row=document.createElement('article');row.className='tutor-answer';
  const avatar=document.createElement('img');avatar.src='./assets/gap-logo.png';avatar.alt='';row.append(avatar);
  const content=document.createElement('div');row.append(content);
- content.append(node('pre',help.evidence));
+ if(help.evidence)content.append(node('pre',help.evidence));
  for(const part of body.split(/(```[\s\S]*?```)/g).filter(Boolean)){
    const fenced=part.startsWith('```');
    content.append(node(fenced?'pre':'p',fenced?part.slice(3,-3).replace(/^[a-zA-Z0-9_+-]*\n/,''):part.trim()));
@@ -163,48 +160,48 @@ function displayHelp(help, answer) {
    $('expand').classList.add('unread');$('expand').ariaLabel='학습 도움 펼치기 · 새 답변';
  }
 }
-async function ask(q){
- if(working||!q.trim())return;
- const current=lesson, snapshot=draft(), m=$('mode').value, ticket=epoch;
- const evidence=runEvidence(current,snapshot,lastRun);
- activeHelp={q};setWorking(true);
- assisted=true;localStorage.setItem(key('hint'),'1');post(q);$('question').value='';
- const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===current.id));
- const index=chapter.examples.findIndex(ex=>(ex.quiz||ex.lesson)===current.id);
- const item=chapter.examples[index];
- const explainRun=q==='현재 코드와 실행 결과를 설명해 주세요.';
- const anchor=current.id;
- const query=[q,explainRun?current.title:item.heading].join(' ');
- let scores=[];
- if(!phone && m!=='rule'){
-   showState('관련 강의노트를 검색 중');
-   scores=await similarities(corpus.map(n=>n.text),query);
+const actions={explain:'현재 코드와 실행 결과를 설명해 주세요.',hint:'현재 실습 문제의 힌트를 주세요.'};
+async function ask(kind){
+ const mode=$('mode').value, general=kind==='general';
+ if(working || (general && mode!=='api') || (!general && !Object.hasOwn(actions,kind)))return;
+ const q=general?$('question').value.trim():actions[kind];
+ if(!q)return;
+ const settings=mode==='api'?apiSettings():null;
+ if(mode==='api'&&!settings){$('personalSettings').click();$('apiStatus').textContent='질문에 사용할 API를 설정하세요.';return}
+ const ticket=epoch, current=lesson, snapshot=draft();
+ const source=corpus.find(item=>item.id===current.id);
+ const evidence=general?'':runEvidence(current,snapshot,lastRun);
+ const passages=general?[]:(kind==='hint'?[source.hint,source.body]:[source.body,source.hint]).filter(Boolean);
+ const help={q,notes:general?[]:[source],passages,evidence};
+ activeHelp=help;setWorking(true);post(q);
+ if(general)$('question').value='';
+ else{assisted=true;localStorage.setItem(key('hint'),'1')}
+ if(mode==='rule'){
+   displayHelp(help,passages[0]);activeHelp=null;setWorking(false);return;
  }
- if(ticket!==epoch || lesson!==current)return;
- const notes=rankNotes(corpus,query,anchor,scores);
- const method=scores.length?'의미 검색':'단원·키워드 검색';
- const prompt=[
-   '질문에 한국어로 답하세요. 질문을 반복하지 말고 이유와 다음 시도 한 가지를 설명하세요.',
-   '문제: '+current.task,'작성 코드: '+snapshot.code.slice(0,3500),
-   '확인한 실행 사실: '+evidence,'참고 강의노트(예제 출력은 위 작성 코드의 실행 결과와 구분): '+notes.map(n=>n.heading+'\n'+n.body+'\n'+n.example).join('\n'),
-   '질문: '+q
- ].join('\n');
- activeHelp={q,prompt,notes,method,evidence};
- if(m==='rule'){displayHelp(activeHelp,'');activeHelp=null;setWorking(false);return}
- if(m==='local'){if(!device)await detect(ticket);if(ticket!==epoch)return;if(!ready){prepare(prompt,ticket);return}showState('로컬 '+device+'에서 답변 작성 중');ai.postMessage({prompt});return}
- try{if(!user)throw Error('외부 AI를 사용하려면 로그인하세요.');
- showState('답변 생성 중');const {data,error}=await db.functions.invoke('tutor',{body:{prompt}});
- if(error){let msg;try{msg=(await error.context.json()).error}catch{}throw Error(msg||'외부 API 연결 실패')}
- if(ticket===epoch){setWorking(false);displayHelp(activeHelp,data.answer);activeHelp=null;$('location').textContent='외부 API · '+data.model;showState('준비 완료')}}
- catch(e){if(ticket===epoch){setWorking(false);if(activeHelp)displayHelp(activeHelp,'');activeHelp=null;showState(e.message);$('question').value=q}}
- finally{if(ticket===epoch)setWorking(false)}
+ if(mode==='local'){
+   help.prompt=[q,current.task,evidence,...passages.map((part,i)=>(i?'B. ':'A. ')+part)].join('\n');
+   if(!device)await detect(ticket);
+   if(ticket!==epoch)return;
+   if(!ready){prepare(help.prompt,ticket);return}
+   showState('로컬 '+device+'에서 강의노트 구절 선택 중');
+   ai.postMessage({task:'rag',prompt:help.prompt});return;
+ }
+ try{
+   showState('외부 API 답변 생성 중');
+   const prompt=general?q:[q,current.task,snapshot.code,evidence,...passages].join('\n');
+   const answer=await requestAnswer(settings,prompt);
+   if(ticket===epoch){setWorking(false);displayHelp(help,answer);showState('준비 완료')}
+ }catch(error){
+   if(ticket===epoch){setWorking(false);showState(error.message);if(general)$('question').value=q}
+ }finally{if(ticket===epoch){activeHelp=null;setWorking(false)}}
 }
-$('quickHint').onclick=()=>ask('현재 실습 문제를 풀 다음 단계의 힌트를 주세요.');
-$('quickExplain').onclick=()=>ask('현재 코드와 실행 결과를 설명해 주세요.');
+$('quickHint').onclick=()=>ask('hint');
+$('quickExplain').onclick=()=>ask('explain');
 $('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local')return;setWorking(true);prepare(null,epoch)};
-$('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask($('question').value)};
+$('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask('general')};
 function toggle(closed){if(!closed){$('expand').classList.remove('unread');$('expand').ariaLabel='학습 도움 펼치기'}$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
-$('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);$('question').value='현재 코드와 실행 결과를 설명해 주세요.';$('question').focus()};
+$('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);$('explain').onclick=()=>{toggle(false);ask('explain')};
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-5')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
@@ -281,7 +278,7 @@ function showChapter(id){
 }
 function focusPanel(target){
  if(target==='ask')toggle(false);
- const el=$(target==='ask'?'question':'code');
+ const el=$(target==='ask'?($('mode').value==='api'?'question':'quickHint'):'code');
  el.focus({preventScroll:true});
  if(matchMedia('(max-width:759px)').matches)el.scrollIntoView({block:'nearest'});
 }
@@ -333,7 +330,7 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?screen=login-5');}else{owner=user.id;const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ if(!user){location.replace('./?screen=login-5');}else{owner=user.id;apiSettings=configureApi(owner,locationLabel);locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
  document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);adminMode=!!admin;
  const {data:profile,error:profileError}=await db.from('school_members').select('course,member_kind').eq('user_id',user.id).single();if(profileError)throw profileError;memberProfile=profile;
