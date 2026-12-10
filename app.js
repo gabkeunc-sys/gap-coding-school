@@ -12,7 +12,11 @@ const corpus=notesFor(chapters,lessons);
 for(const [index,chapter] of chapters.entries()){
  $('chapterSelect').add(new Option((index+1)+'장 · '+chapter.title,chapter.id));
 }
-$('chapterSelect').onchange=()=>showChapter($('chapterSelect').value);
+$('chapterSelect').onchange=()=>{
+ showChapter($('chapterSelect').value);
+ $('quizBrief').open=false;
+ $('chapterSelect').closest('.brief').scrollTop=0;
+};
 $('returnNotes').onclick=()=>{
  const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id));
  showChapter(chapter.id);go('notes');
@@ -248,20 +252,30 @@ async function applyRoute(){
  const initial='practice';
 
  if(!['notes','practice','ask','exams','grades','dashboard',...(teacher?['course','analysis','manage-exams']:[])].includes(wanted)){wanted=initial;history.replaceState(null,'','#/'+wanted)}
- const work=['practice','ask'].includes(wanted),wasWork=['practice','ask'].includes(currentView);
+ const workspaceViews=['notes','practice','ask'];
+ const work=workspaceViews.includes(wanted),wasWork=workspaceViews.includes(currentView);
  const chartArea=document.querySelector('.insight-board');if(chartArea.parentElement!==$('dashboard'))$('dashboard').insertBefore(chartArea,$('records'));
  currentView=wanted;if(!work||!wasWork)closeLearning();
  const learning=['grades','dashboard'].includes(wanted);
- $('lecture').hidden=wanted!=='notes';$('extra').hidden=learning||work||wanted==='notes';$('practice').hidden=!work;
+ $('extra').hidden=learning||work;$('practice').hidden=!work;
  const labels={notes:'강의노트',practice:'실습',analysis:'수업 현황 분석',course:'수업 설정',exams:'시험',grades:'성적',dashboard:'대시보드','manage-exams':'시험·평가 설정'};
  $('place').textContent=work?'파이썬 실습실':labels[wanted];
  for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===wanted||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
- if(wanted==='notes'){
-   if(!$('chapterExamples').children.length)showChapter(chapters[0].id);
+ if(work){
+   if(!$('chapterExamples').children.length || (wanted==='practice' && exerciseById.has(quizId))){
+     const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id))||chapters[0];
+     if(!$('chapterExamples').children.length || $('chapterSelect').value!==chapter.id)showChapter(chapter.id);
+   }
+   if(wanted==='notes'){
+     $('quizBrief').open=false;
+     $('chapterSelect').focus({preventScroll:true});
+     if(matchMedia('(max-width:759px)').matches)$('chapterSelect').scrollIntoView({block:'nearest'});
+   }
+   if(!wasWork)toggle(false);
+   if(wanted!=='notes' && (wasWork||wanted==='ask'))focusPanel(wanted);
    return;
  }
  if(learning){$('dashboard').querySelector('h2').textContent=wanted==='grades'?'내 성적':'내 대시보드';$('dashboard').querySelector('.insight-board').hidden=wanted==='grades';await showLearning();return}
- if(work){if(!wasWork)toggle(false);if(wasWork||wanted!=='practice')focusPanel(wanted);return}
  $('extraTitle').textContent=labels[wanted];$('extraContent').className='';
  await coursePage($('extraContent'),{db,course:memberProfile.course,lessons,view:wanted});
  if(wanted==='analysis'&&currentView==='analysis'&&memberProfile.course){const {data,error}=await db.rpc('course_insight',{c:memberProfile.course});if(currentView!=='analysis')return;if(error){const p=document.createElement('p');p.textContent=error.message;$('extraContent').append(p);return}chartArea.hidden=false;$('extraContent').append(chartArea);renderInsights(db,lessons,data.attempts,data.mastery)}
