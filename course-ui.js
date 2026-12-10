@@ -3,13 +3,13 @@ const button=(parent,text,fn)=>{const b=el('button',text,parent);b.type='button'
 function input(parent,label,value='',type='text'){const l=el('label',label,parent),n=el('input','',l);n.type=type;n.value=value;n.required=true;return n}
 const date=val=>new Date(val).toLocaleString('ko-KR');
 const localTime=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,16);
-export async function coursePage(root,{db,course,lessons,view,openPractice}){
+export async function coursePage(root,{db,course,lessons,view,openPractice,useBank}){
  root.replaceChildren();
  const page=el('div','',root);page.className='course-content';
  const status=el('p','불러오는 중…',page);status.setAttribute('role','status');
  const rpc=async(name,args)=>{const r=await db.rpc(name,args);if(r.error)throw Error(r.error.message);return r.data};
  const action=fn=>async e=>{e?.preventDefault();const b=e?.submitter||e?.currentTarget;if(b)b.disabled=true;try{await fn()}catch(err){status.textContent=err.message}finally{if(b)b.disabled=false}};
- const rerender=()=>coursePage(root,{db,course,lessons,view,openPractice});
+ const rerender=()=>coursePage(root,{db,course,lessons,view,openPractice,useBank});
  try{
  const data=await rpc('course_workspace',{c:course});status.textContent='';
  if(root.firstChild!==page)return;
@@ -48,9 +48,19 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
   const form=el('form','',page);form.className='studio-form';el('h2','시험 등록',form);
   const title=input(form,'시험명'),now=Date.now(),op=input(form,'응시 시작',localTime(now),'datetime-local'),cl=input(form,'응시 마감',localTime(now+86400000),'datetime-local'),release=input(form,'결과 공개',localTime(now+86400000),'datetime-local');
   const fields=el('div','',form),questions=[];
-  function addQuestion(){const field=el('fieldset','',fields);el('legend','문항 '+(questions.length+1),field);const prompt=input(field,'문제');const options=[1,2,3,4].map(i=>input(field,'보기 '+i));const key=input(field,'정답 번호','1','number');key.min=1;key.max=4;const weight=input(field,'배점','1','number');weight.min=1;weight.max=100;questions.push(()=>({prompt:prompt.value,choices:options.map(x=>x.value),key:Number(key.value)-1,weight:Number(weight.value)}))}
-  addQuestion();button(form,'문항 추가',addQuestion);const submit=el('button','시험 공개',form);submit.type='submit';
-  form.onsubmit=action(async()=>{await rpc('publish_school_exam',{c:course,t:title.value,qs:questions.map(q=>q()),op:new Date(op.value).toISOString(),cl:new Date(cl.value).toISOString(),release_at:new Date(release.value).toISOString()});await rerender()});
+  function addQuestion(seed){const field=el('fieldset','',fields);el('legend','문항 '+(questions.length+1),field);const prompt=input(field,'문제',seed?.prompt||'');const options=[1,2,3,4].map(i=>input(field,'보기 '+i,seed?.choices?.[i-1]||''));const key=input(field,'정답 번호',String((seed?.key??0)+1),'number');key.min=1;key.max=4;const weight=input(field,'배점','1','number');weight.min=1;weight.max=100;questions.push(()=>({prompt:prompt.value,choices:options.map(x=>x.value),key:Number(key.value)-1,weight:Number(weight.value)}))}
+  if(useBank){
+   const bank=await db.from('question_bank').select('content').eq('status','등록').eq('content->>kind','객관식').order('id');
+   if(bank.error)el('p','문제은행 조회 실패 · '+bank.error.message,form);
+   const choices=(bank.data||[]).map(row=>row.content);
+   if(choices.length){
+    const label=el('label','등록된 객관식 문제',form),pick=el('select','',label);
+    choices.forEach((q,i)=>pick.add(new Option(q.title,String(i))));
+    button(form,'선택 문항 추가',()=>addQuestion(choices[Number(pick.value)]));
+   }
+  }else addQuestion();
+  button(form,'직접 문항 추가',()=>addQuestion());const submit=el('button','시험 공개',form);submit.type='submit';
+  form.onsubmit=action(async()=>{if(!questions.length)throw Error('문항을 추가하세요.');await rpc('publish_school_exam',{c:course,t:title.value,qs:questions.map(q=>q()),op:new Date(op.value).toISOString(),cl:new Date(cl.value).toISOString(),release_at:new Date(release.value).toISOString()});await rerender()});
   el('h2','등록한 시험',page);
  }
  if(!exams.length)el('p','등록된 시험이 없습니다.',page);

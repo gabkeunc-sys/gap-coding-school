@@ -1,4 +1,5 @@
-import {coursePage} from '../course-ui.js?v=2';
+import {openBank} from './question-bank.js';
+import {coursePage} from '../course-ui.js?v=bank1';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
@@ -182,7 +183,7 @@ let joinChart;
 $('examCourseForm').onsubmit=event=>{
   event.preventDefault();
   const course=$('examCourse').value.trim();
-  if(course)coursePage($('examEditor'),{db,course,view:'manage-exams'});
+  if(course)coursePage($('examEditor'),{db,course,view:'manage-exams',useBank:true});
 };
 async function route(){
   const directory=location.hash==='#/members';
@@ -205,6 +206,7 @@ async function route(){
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
   window.scrollTo(0,0);
   if(questions){
+    openBank($('questionBank'),db);
     $('adminPlace').textContent='문제 출제';
     const {data}=await db.rpc('member_directory',{page_no:1});
     if(ticket===version && data)$('examCourses').replaceChildren(...data.courses.map(c=>new Option(c,c)));
