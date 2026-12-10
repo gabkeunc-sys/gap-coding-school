@@ -147,3 +147,4 @@ body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;
 #caseDetails summary{cursor:pointer;color:#ffd86d}
 #caseDetails table{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:6px}
 #caseDetails th,#caseDetails td{padding:5px;text-align:left;vertical-align:top;border-bottom:1px solid #444a44;white-space:pre-wrap;overflow-wrap:anywhere}
+.brief .lecture-picture{display:block;width:auto;max-width:100%;height:auto;margin:12px 0 18px;border-radius:6px}

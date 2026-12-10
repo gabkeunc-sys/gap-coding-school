@@ -1,3 +1,4 @@
+import {imageField} from './image-field.js';
 import {loadChapters} from '../lecture-chapters.js';
 
 let ready;
@@ -18,6 +19,8 @@ async function setup(db) {
     loadChapters(db), fetch('../lessons.json?v=quiz1').then(r => r.json())
   ]);
   let chapter, dirty = false;
+  const changed = () => {dirty = true};
+  let chapterImage;
   function addField(box, key, title, value, rows) {
     const label = document.createElement('label');
     label.textContent = title;
@@ -44,7 +47,9 @@ async function setup(db) {
     heading.oninput = caption;
     addField(box,'conceptTitle','개념 제목',item.concept?.title);
     addField(box,'conceptText','개념 설명',item.concept?.text,4);
+    box.append(imageField(db,item.concept?.image,changed));
     addField(box,'body','예제 해설',item.body,3);
+    box.append(imageField(db,item.image,changed));
     addField(box,'code','파이썬 코드',item.code,5);
     addField(box,'input','예제 입력',item.input,2);
     addField(box,'output','예제 출력',item.output,2);
@@ -59,6 +64,9 @@ async function setup(db) {
     picker.value = next.id;
     form.elements.title.value = next.title;
     form.elements.overview.value = next.overview;
+    chapterImage?.remove();
+    chapterImage = imageField(db,next.image,changed);
+    examples.before(chapterImage);
     examples.replaceChildren();
     next.examples.forEach(addExample);
     form.hidden = false;
@@ -97,6 +105,12 @@ async function setup(db) {
     panel.inert = true;
     status.textContent = '저장 중…';
     try {
+      content.image = await chapterImage.persist();
+      for (const [index,box] of [...examples.children].entries()) {
+        const [conceptImage,exampleImage] = box.querySelectorAll('.lecture-image-field');
+        items[index].concept.image = await conceptImage.persist();
+        items[index].image = await exampleImage.persist();
+      }
       const table = db.from('lecture_chapters');
       const query = chapter.revision
         ? table.update({content,revision:chapter.revision+1}).eq('id',chapter.id).eq('revision',chapter.revision)
