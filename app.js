@@ -1,7 +1,8 @@
+import {loadChapters} from './lecture-chapters.js';
 import {setupEditor,setupConsoleDivider} from './practice-editor.js?v=compact1';
 import MarkdownIt from './assets/vendor/markdown-it-15.0.3.js';
 import {db} from './access.js';
-import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './tutor-context.js?v=compact1';
+import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './tutor-context.js?v=lectures1';
 import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
@@ -11,7 +12,7 @@ import {coursePage} from './course-ui.js?v=2';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
-const [lessons,chapters]=await Promise.all(['./lessons.json?v=quiz1','./assets/chapter-rag.json?v=concepts1'].map(url=>fetch(url).then(r=>r.json())));
+const [lessons,chapters]=await Promise.all([fetch('./lessons.json?v=quiz1').then(r=>r.json()),loadChapters(db)]);
 const corpus=notesFor(chapters,lessons);
 for(const [index,chapter] of chapters.entries()){
  $('chapterSelect').add(new Option((index+1)+'장 · '+chapter.title,chapter.id));
@@ -21,8 +22,13 @@ $('chapterSelect').onchange=()=>{
  $('quizBrief').open=false;
  $('chapterSelect').closest('.brief').scrollTop=0;
 };
+function chapterForLesson(){
+ const contains=ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id);
+ return chapters.find(ch=>ch.id===$('chapterSelect').value && contains(ch)) || chapters.find(contains);
+}
 $('returnNotes').onclick=()=>{
- const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id));
+ const chapter=chapterForLesson();
+ if(!chapter){go('notes');return}
  showChapter(chapter.id);go('notes');
  requestAnimationFrame(()=>document.getElementById('note-'+lesson.id)?.scrollIntoView({block:'start'}));
 };
@@ -208,7 +214,7 @@ function displayHelp(help, answer) {
    const link=node('button','참고 강의노트 · '+note.heading);link.type='button';
    link.prepend($('sourceIcon').content.cloneNode(true));
    link.onclick=()=>{
-     const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===note.id));
+     const chapter=chapters.find(ch=>ch.id===note.chapterId);
      if(!chapter)return;
      showChapter(chapter.id);
      document.getElementById('note-'+note.id)?.scrollIntoView({block:'start'});
@@ -231,7 +237,8 @@ async function ask(kind){
  const settings=mode==='api'?apiSettings():null;
  if(mode==='api'&&!settings){$('personalSettings').click();$('apiStatus').textContent='질문에 사용할 API를 설정하세요.';return}
  const ticket=epoch, current=lesson, snapshot=draft();
- const source=corpus.find(item=>item.id===current.id);
+ const source=corpus.find(item=>item.id===current.id && item.chapterId===chapterForLesson()?.id) || corpus.find(item=>item.id===current.id);
+ if(!general&&!source){showState('이 실습에 연결된 강의노트가 없습니다.');return}
  const evidence=general?'':runEvidence(current,snapshot,lastRun);
  const passages=general?[]:(kind==='hint'?[source.hint,source.body]:[source.body,source.hint]).filter(Boolean);
  const help={q,kind,code:snapshot.code,stdin:snapshot.stdin,notes:general?[]:[source],passages,evidence};
@@ -375,7 +382,7 @@ async function applyRoute(){
  for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===(work?'practice':wanted)||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(work){
    if(!$('chapterExamples').children.length || (wanted==='practice' && exerciseById.has(quizId))){
-     const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id))||chapters[0];
+     const chapter=chapterForLesson()||chapters[0];
      if(!$('chapterExamples').children.length || $('chapterSelect').value!==chapter.id)showChapter(chapter.id);
    }
    if(wanted==='notes'){

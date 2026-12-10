@@ -1,3 +1,4 @@
+import {openLectures} from './lectures.js';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
 import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=members2';
@@ -125,10 +126,12 @@ async function route(){
   const directory=location.hash==='#/members';
   const logs=location.hash==='#/security/logs';
   const security=logs||location.hash==='#/security';
-  const overview=!directory&&!security;
+  const notes=location.hash==='#/notes';
+  $('lectureAdmin').hidden=!notes;
+  const overview=!directory&&!security&&!notes;
   if(overview && location.hash!=='#/overview')history.replaceState(null,'','#/overview');
   joinChart?.destroy();joinChart=null;
-  for(const [id,active] of Object.entries({overviewLink:overview,directoryLink:directory,securityLink:security,summaryTab:security&&!logs,logsTab:logs})){
+  for(const [id,active] of Object.entries({overviewLink:overview,notesLink:notes,directoryLink:directory,securityLink:security,summaryTab:security&&!logs,logsTab:logs})){
     $(id).setAttribute('aria-current',active?'page':'false');
   }
   $('overview').hidden=!overview;$('security').hidden=!security;
@@ -137,6 +140,7 @@ async function route(){
   const ticket=++version;
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
   window.scrollTo(0,0);
+  if(notes){$('adminPlace').textContent='강의노트 관리';await openLectures(db);return}
   if(security){
     $('adminPlace').textContent=logs?'보안 · 접속 로그':'보안 · 접속 현황';
     if(logs)startHistory(ticket);else await showSecuritySummary(ticket);
