@@ -1,4 +1,4 @@
-import {questionNumber, choiceNumbers} from '../exam-number.js';
+import {questionNumber, choiceNumbers} from '../exam-number.js?v=numbering3';
 function element(parent, tag, text = '', className = '') {
   const node = document.createElement(tag);
   node.textContent = text;

@@ -1,4 +1,4 @@
-import {questionNumber, choiceNumbers} from './exam-number.js';
+import {questionNumber, choiceNumbers} from './exam-number.js?v=numbering3';
 const el=(tag,text='',parent)=>{const n=document.createElement(tag);n.textContent=text;if(parent)parent.append(n);return n};
 const button=(parent,text,fn)=>{const b=el('button',text,parent);b.type='button';b.onclick=fn;return b};
 function input(parent,label,value='',type='text'){const l=el('label',label,parent),n=el('input','',l);n.type=type;n.value=value;n.required=true;return n}
