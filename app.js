@@ -10,7 +10,7 @@ import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
 import {renderInsights,resetInsights} from './insights.js?v=4';
 import {cachedModelFiles} from './model-cache.js';
-import {coursePage} from './course-ui.js?v=img1';
+import {coursePage} from './course-ui.js?v=round1';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
@@ -358,7 +358,7 @@ async function applyRoute(){
  currentView=wanted;if(!work||!wasWork)closeLearning();
  const learning=['grades','dashboard'].includes(wanted);
  $('extra').hidden=learning||work;$('practice').hidden=!work;
- const labels={notes:'강의노트',practice:'실습',analysis:'수업 현황 분석',course:'수업 설정',exams:'시험',grades:'성적',dashboard:'대시보드','manage-exams':'시험·평가 설정'};
+ const labels={notes:'강의노트',practice:'실습',analysis:'수업 현황 분석',course:'수업 설정',exams:'시험',grades:'성적',dashboard:'대시보드','manage-exams':'시험 출제'};
  $('place').textContent=work?'파이썬 실습실':labels[wanted];
  for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===(work?'practice':wanted)||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(work){
@@ -395,7 +395,7 @@ try{const {data}=await db.auth.getSession();const identity=data.session?.user;au
  
  const teacher=profile.member_kind==='professor'&&!adminMode;
  for(const k of ['course','analysis'])document.querySelector('[data-route="'+k+'"]').hidden=!teacher;
- if(teacher){const examsMenu=document.querySelector('[data-route="exams"]');examsMenu.title=examsMenu.ariaLabel='시험·평가 설정';examsMenu.querySelector('.rail-tip').textContent='시험·평가 설정'}
+ if(teacher){const examsMenu=document.querySelector('[data-route="exams"]');examsMenu.title=examsMenu.ariaLabel='시험 출제';examsMenu.querySelector('.rail-tip').textContent='시험 출제'}
  if(profile.course){const {data:space}=await db.rpc('course_workspace',{c:profile.course});assignedPrefs=space?.settings||{};const order=assignedPrefs.sequence||[];if(order.length){const rank=id=>order.includes(id)?order.indexOf(id):order.length;lessons.sort((a,b)=>rank(a.id)-rank(b.id));$('lesson').replaceChildren(...lessons.map(l=>new Option(l.title,l.id)));$('lesson').value=lesson.id}}
  studioReady=true;await applyRoute()}
 }catch{location.replace('./?v=entry4')}

@@ -1,17 +1,18 @@
-import {renderItem,materialEditor} from './exam-paper.js?v=img1';
-import {questionNumber, choiceNumber} from './exam-number.js?v=img1';
+import {openRounds} from './exam-rounds.js?v=round1';
+import {renderItem} from './exam-paper.js?v=img1';
+import {choiceNumber} from './exam-number.js?v=img1';
 const el=(tag,text='',parent)=>{const n=document.createElement(tag);n.textContent=text;if(parent)parent.append(n);return n};
 const button=(parent,text,fn)=>{const b=el('button',text,parent);b.type='button';b.onclick=fn;return b};
 function input(parent,label,value='',type='text'){const l=el('label',label,parent),n=el('input','',l);n.type=type;n.value=value;n.required=true;return n}
 const date=val=>new Date(val).toLocaleString('ko-KR');
-const localTime=ms=>new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,16);
-export async function coursePage(root,{db,course,lessons,view,openPractice,useBank}){
+export async function coursePage(root,{db,course,lessons,view,openPractice}){
+ if(view==='manage-exams')return openRounds(root,db,{course});
  root.replaceChildren();
  const page=el('div','',root);page.className='course-content';
  const status=el('p','불러오는 중…',page);status.setAttribute('role','status');
  const rpc=async(name,args)=>{const r=await db.rpc(name,args);if(r.error)throw Error(r.error.message);return r.data};
  const action=fn=>async e=>{e?.preventDefault();const b=e?.submitter||e?.currentTarget;if(b)b.disabled=true;try{await fn()}catch(err){status.textContent=err.message}finally{if(b)b.disabled=false}};
- const rerender=()=>coursePage(root,{db,course,lessons,view,openPractice,useBank});
+ const rerender=()=>coursePage(root,{db,course,lessons,view,openPractice});
  try{
  const data=await rpc('course_workspace',{c:course});status.textContent='';
  if(root.firstChild!==page)return;
@@ -45,41 +46,6 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
   const save=el('button','수업 설정 저장',form);save.type='submit';
   form.onsubmit=action(async()=>{await rpc('save_course_preferences',{c:course,g:goal.value,mark:Number(mark.value),seq:[...list.children].map(li=>li.dataset.id)});status.textContent='수업 설정을 저장했습니다.'});return;
  }
- if(view==='manage-exams'){
-  if(!data.manage||!course){el('p','과정을 선택하거나 담당 과정을 배정한 뒤 시험을 등록하세요.',page);return}
-  const form=el('form','',page);form.className='studio-form';el('h2','시험 등록',form);
-  const title=input(form,'시험명'),now=Date.now(),op=input(form,'응시 시작',localTime(now),'datetime-local'),cl=input(form,'응시 마감',localTime(now+86400000),'datetime-local'),release=input(form,'결과 공개',localTime(now+86400000),'datetime-local');
-  const fields=el('div','',form),questions=[];
-  function addQuestion(seed={kind:'객관식'}){
-   const group=el('fieldset','',fields);
-   questionNumber(el('legend',seed.kind,group),questions.length+1);
-   const prompt=input(group,'질문',seed.prompt||'');
-   const readMaterial=materialEditor(group,seed.material,()=>{},db);
-   const weight=input(group,'배점','1','number');weight.min=1;weight.max=100;
-   const common=async()=>({kind:seed.kind,prompt:prompt.value,weight:Number(weight.value),material:await readMaterial()});
-   if(seed.kind==='주관식'){
-    const answer=input(group,'정답',seed.answer||'');
-    questions.push(async()=>({...await common(),answer:answer.value}));
-   }else{
-    const options=[0,1,2,3].map(i=>{const option=input(group,'',seed.choices?.[i]||'');option.parentElement.prepend(choiceNumber(i));return option});
-    const key=input(group,'정답 번호',String((seed.key??0)+1),'number');key.min=1;key.max=4;
-    questions.push(async()=>({...await common(),choices:options.map(x=>x.value),key:Number(key.value)-1}));
-   }
-  }
-  if(useBank){
-   const bank=await db.from('question_bank').select('content').eq('status','등록').order('id');
-   if(bank.error)el('p','문제은행 조회 실패 · '+bank.error.message,form);
-   const choices=(bank.data||[]).map(row=>row.content);
-   if(choices.length){
-    const label=el('label','문제은행에서 선택',form),pick=el('select','',label);
-    choices.forEach((q,i)=>pick.add(new Option(q.kind+' · '+q.title,String(i))));
-    button(form,'선택 문항 추가',()=>addQuestion(choices[Number(pick.value)]));
-   }
-  }
-  button(form,'＋ 객관식',()=>addQuestion());button(form,'＋ 주관식',()=>addQuestion({kind:'주관식'}));const submit=el('button','시험 공개',form);submit.type='submit';
-  form.onsubmit=action(async()=>{if(!questions.length)throw Error('문항을 추가하세요.');await rpc('publish_school_exam',{c:course,t:title.value,qs:await Promise.all(questions.map(q=>q())),op:new Date(op.value).toISOString(),cl:new Date(cl.value).toISOString(),release_at:new Date(release.value).toISOString()});await rerender()});
-  el('h2','등록한 시험',page);
- }
  if(!exams.length)el('p','등록된 시험이 없습니다.',page);
  for(const exam of exams){
   const card=el('section','',page);card.className='exam-row';el('h3',exam.title,card);
@@ -100,7 +66,7 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
     }
    });
   }
-  if(view==='manage-exams'||submitted||closed||state==='응시 예정')continue;
+  if(submitted||closed||state==='응시 예정')continue;
   const start=button(card,exam.attempt?'이어서 응시':'응시하기',()=>{start.hidden=true;
    const form=el('form','',card);form.className='studio-form';const answers=exam.attempt?.answers?.slice()||Array(exam.questions.length).fill(null);
    exam.questions.forEach((q,i)=>renderItem(form,q,i+1,{db,value:answers[i],change:v=>{answers[i]=v}}));

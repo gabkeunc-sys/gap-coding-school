@@ -1,5 +1,4 @@
-import {openBank} from './question-bank.js?v=img1';
-import {coursePage} from '../course-ui.js?v=img1';
+import {openRounds} from '../exam-rounds.js?v=round1';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
@@ -180,11 +179,6 @@ async function init(){
 init().catch(e=>{$('gate')?.remove();$('msg').textContent=e.message+' ';$('msg').append(button('다시 시도',()=>location.reload()))});
 
 let joinChart;
-$('examCourseForm').onsubmit=event=>{
-  event.preventDefault();
-  const course=$('examCourse').value.trim();
-  if(course)coursePage($('examEditor'),{db,course,view:'manage-exams',useBank:true});
-};
 async function route(){
   const directory=location.hash==='#/members';
   const logs=location.hash==='#/security/logs';
@@ -192,6 +186,7 @@ async function route(){
   const notes=location.hash==='#/notes';
   $('lectureAdmin').hidden=!notes;
   const questions=location.hash==='#/questions';
+  document.title=(questions?'시험 출제':directory?'회원관리':notes?'강의노트 관리':security?'보안':'회원 현황')+' | GAP CODING';
   $('examAuthor').hidden=!questions;
   const overview=!directory&&!security&&!notes&&!questions;
   if(overview && location.hash!=='#/overview')history.replaceState(null,'','#/overview');
@@ -206,10 +201,10 @@ async function route(){
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
   window.scrollTo(0,0);
   if(questions){
-    openBank($('questionBank'),db);
-    $('adminPlace').textContent='문제 출제';
-    const {data}=await db.rpc('member_directory',{page_no:1});
-    if(ticket===version && data)$('examCourses').replaceChildren(...data.courses.map(c=>new Option(c,c)));
+    $('adminPlace').textContent='시험 출제';
+    const {data,error}=await db.rpc('member_directory',{page_no:1});
+    if(ticket===version)await openRounds($('examAuthor'),db,{admin:true,courses:data?.courses||[]});
+    if(error && ticket===version)$('msg').textContent='배정 과정 조회 실패 · '+error.message;
     return;
   }
   if(notes){$('adminPlace').textContent='강의노트 관리';await openLectures(db);return}
