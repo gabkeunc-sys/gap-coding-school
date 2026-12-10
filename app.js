@@ -8,7 +8,7 @@ import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './
 import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
 let apiSettings=()=>null;
-import {renderInsights,resetInsights} from './insights.js?v=metrics5';
+import {renderInsights,resetInsights} from './insights.js?v=chart6';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=metrics5';
 import {showIdentity} from './identity.js';
@@ -284,6 +284,10 @@ $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?v=entry4')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
+const chartModes={
+ getMode:()=>$('mode').value,api:()=>apiSettings(),
+ setMode:mode=>{if($('mode').value!==mode){$('mode').value=mode;changeMode()}}
+};
 async function showLearning(){
  const version=++learningVersion;resetInsights();
  const list=$('records'), panel=$('dashboard');
@@ -315,7 +319,7 @@ async function showLearning(){
   if(result.error)throw result.error;
   const exams=result.data.exams.filter(e=>e.attempt?.submitted && e.attempt.score!=null);
   const comparison=[mean(measured([...new Set(chapters.flatMap(exampleIds))])),mean(exams.map(e=>Number(e.attempt.score)))];
-  renderInsights(db,lessons,attempts,state.data,undefined,{comparison});
+  renderInsights(db,lessons,attempts,state.data,undefined,{...chartModes,comparison});
  }
  const name=id=>lessons.find(l=>l.id===id)?.title||id;
  const pct=Number(find('progress','python')??0);
@@ -397,7 +401,7 @@ async function applyRoute(){
  if(learning){$('dashboard').querySelector('h2').textContent=wanted==='grades'?'내 성적':'내 대시보드';$('dashboard').querySelector('.insight-board').hidden=wanted==='grades';await showLearning();return}
  $('extraTitle').textContent=labels[wanted];$('extraContent').className='';
  await coursePage($('extraContent'),{db,course:memberProfile.course,lessons,view:wanted});
- if(wanted==='analysis'&&currentView==='analysis'&&memberProfile.course){const {data,error}=await db.rpc('course_insight',{c:memberProfile.course});if(currentView!=='analysis')return;if(error){const p=document.createElement('p');p.textContent=error.message;$('extraContent').append(p);return}chartArea.hidden=false;$('extraContent').append(chartArea);renderInsights(db,lessons,data.attempts,data.mastery)}
+ if(wanted==='analysis'&&currentView==='analysis'&&memberProfile.course){const {data,error}=await db.rpc('course_insight',{c:memberProfile.course});if(currentView!=='analysis')return;if(error){const p=document.createElement('p');p.textContent=error.message;$('extraContent').append(p);return}chartArea.hidden=false;$('extraContent').append(chartArea);renderInsights(db,lessons,data.attempts,data.mastery,undefined,chartModes)}
  
 }
 for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{go(b.dataset.route==='exams'&&memberProfile.member_kind==='professor'&&!adminMode?'manage-exams':b.dataset.route)};

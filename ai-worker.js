@@ -32,20 +32,11 @@ self.onmessage=async({data})=>{
    postMessage({answer});return;
   }
   if(data.task==='dashboard'){
-   const tokenizer=generate.tokenizer;
-   const ids=['A','B','C'].map(letter=>tokenizer.encode(letter,{add_special_tokens:false}).at(-1));
-   const {LogitsProcessorList}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js');
-   const processors=new LogitsProcessorList();
-   let chosen=-1;
-   processors.push((_input,logits)=>{
-    const scores=ids.map(id=>Number(logits.data[id]));
-    if(!scores.every(Number.isFinite))throw Error('추천 점수를 계산하지 못했습니다.');
-    chosen=scores.indexOf(Math.max(...scores));
-    logits.data.fill(-Infinity);logits.data[ids[chosen]]=0;return logits;
-   });
-   await generate([{role:'system',content:'Choose the best next learning action. Answer A, B or C.'},{role:'user',content:data.prompt}],{max_new_tokens:1,do_sample:false,logits_processor:processors});
-   if(chosen<0)throw Error('추천 결과가 없습니다.');
-   postMessage({choice:chosen});return;
+   const messages=[{role:'system',content:'학습 분석 도우미입니다. 제공된 차트 수치와 적용 상황 문서만 근거로 사용하세요.'},{role:'user',content:data.prompt}];
+   const result=await generate(messages,{do_sample:false,max_new_tokens:240,return_full_text:false});
+   const answer=assistantText(result[0]?.generated_text);
+   if(!answer)throw Error('차트 해설이 비어 있습니다.');
+   postMessage({answer});return;
   }
   throw Error('지원하지 않는 요청입니다.');
  }catch(e){postMessage({error:e.message||String(e)})}
