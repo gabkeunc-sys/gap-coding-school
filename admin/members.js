@@ -106,10 +106,10 @@ $('prev').onclick=run(()=>{page--;return refresh()});$('next').onclick=run(()=>{
 $('defaultDays').value=$('period').value=localStorage.getItem('gap:admin:days')==='30'?'30':'7';
 $('settings').onclick=()=>$('preferences').showModal();
 $('defaultDays').onchange=()=>localStorage.setItem('gap:admin:days',$('defaultDays').value);
-$('logout').onclick=run(async()=>{const {error}=await db.auth.signOut();if(error)throw error;location.replace('../?screen=login')});
+$('logout').onclick=run(async()=>{const {error}=await db.auth.signOut();if(error)throw error;location.replace('../?v=entry4')});
 async function init(){
   const {data,error}=await db.auth.getUser();
-  if(!data.user){if(error && error.name!=='AuthSessionMissingError')throw error;location.replace('../?screen=login');return}
+  if(!data.user){if(error && error.name!=='AuthSessionMissingError')throw error;location.replace('../?v=entry4');return}
   currentUser=data.user;
   if(!await isAdmin(currentUser)){location.replace('../practice.html#/practice');return}
   await showIdentity(db,currentUser,true);

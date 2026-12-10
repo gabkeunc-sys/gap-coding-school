@@ -3,15 +3,15 @@ try {
   const {db,isAdmin} = await import('./access.js');
   const {data,error} = await db.auth.getSession();
   if (error) throw error;
-  if (!data.session) location.replace('./?screen=login');
-  else if (await isAdmin(data.session.user)) location.replace('./admin/?v=boy2#/overview');
+  if (!data.session) location.replace('./?v=entry4');
+  else if (await isAdmin(data.session.user)) location.replace('./admin/?v=logout1#/overview');
   else {
     const chart = document.createElement('script');
     chart.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.js';
     chart.integrity = 'sha384-4W8gMhOYqk0FPg9sAMkb3g/P2fXtzbUyDUUgMlA1EEig8z/U/13EYUjErc1H382b';
     chart.crossOrigin = 'anonymous';
     await new Promise(done => {chart.onload=chart.onerror=done; document.head.append(chart)});
-    await import('./app.js?v=submit2');
+    await import('./app.js?v=logout1');
     await window.codingBoyReady;
     delete document.body.dataset.gate;
     gate.remove();

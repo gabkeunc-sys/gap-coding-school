@@ -30,7 +30,7 @@ for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e
   }
   if(!result.data.session)throw Error('로그인 세션을 열 수 없습니다.');
   form.elements.password.value='';
-  location.replace(await isAdmin(result.data.user) ? './admin/?v=boy2#/overview' : './practice.html?v=boy2#/practice')
+  location.replace(await isAdmin(result.data.user) ? './admin/?v=logout1#/overview' : './practice.html?v=logout1#/practice')
  }catch(error){status.textContent=error.message}
  finally{button.disabled=false}
 };

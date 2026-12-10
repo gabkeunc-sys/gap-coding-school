@@ -272,7 +272,7 @@ $('download').onclick=()=>{if(working||ready||!device||$('mode').value!=='local'
 $('mode').onchange=changeMode;$('ask').onsubmit=e=>{e.preventDefault();ask('general')};
 function toggle(closed){if(!closed){$('expand').classList.remove('unread');$('expand').ariaLabel='학습 도움 펼치기'}$('practice').classList.toggle('help-folded',closed);$('expand').hidden=!closed;$('collapse').hidden=closed;}
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);
-$('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?screen=login-5')};
+$('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?v=entry4')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
 async function showLearning(){
@@ -400,7 +400,7 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?screen=login-5');}else{owner=user.id;apiSettings=configureApi(owner,locationLabel);locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ if(!user){location.replace('./?v=entry4');}else{owner=user.id;apiSettings=configureApi(owner,locationLabel);locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
  document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);adminMode=!!admin;
  const {data:profile,error:profileError}=await db.from('school_members').select('course,member_kind').eq('user_id',user.id).single();if(profileError)throw profileError;memberProfile=profile;
@@ -410,7 +410,7 @@ try{const {data}=await db.auth.getSession();const identity=data.session?.user;au
  if(teacher){const examsMenu=document.querySelector('[data-route="exams"]');examsMenu.title=examsMenu.ariaLabel='시험·평가 설정';examsMenu.querySelector('.rail-tip').textContent='시험·평가 설정'}
  if(profile.course){const {data:space}=await db.rpc('course_workspace',{c:profile.course});assignedPrefs=space?.settings||{};const order=assignedPrefs.sequence||[];if(order.length){const rank=id=>order.includes(id)?order.indexOf(id):order.length;lessons.sort((a,b)=>rank(a.id)-rank(b.id));$('lesson').replaceChildren(...lessons.map(l=>new Option(l.title,l.id)));$('lesson').value=lesson.id}}
  studioReady=true;await applyRoute()}
-}catch{location.replace('./?screen=login-5')}
+}catch{location.replace('./?v=entry4')}
 
 
 const profileMenu = document.querySelector('.profile-switch');
