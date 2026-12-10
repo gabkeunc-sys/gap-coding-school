@@ -1,8 +1,16 @@
+const visibility = document.querySelector('.visibility');
+visibility.addEventListener('click', () => {
+ const password = document.getElementById('password');
+ const reveal = password.type === 'password';
+ password.type = reveal ? 'text' : 'password';
+ visibility.setAttribute('aria-pressed', String(reveal));
+});
+
 
 
 for(const form of document.querySelectorAll('#entry form'))form.onsubmit=async e=>{
  e.preventDefault();
- const status=form.querySelector('[role=status]'),button=form.querySelector('button');
+ const status=form.querySelector('[role=status]'),button=form.querySelector('button[type=submit]');
  const registration=form.id==='registerForm',id=form.elements.username.value.trim().toLowerCase(),password=form.elements.password.value;
  status.textContent='';
  const email=id+'@accounts.gapcoding.invalid';

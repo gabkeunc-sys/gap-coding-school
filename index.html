@@ -2,21 +2,21 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8"><link rel="stylesheet" href="./brand.css?v=wordmark1"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#ffc339">
-<title>로그인 | GAP CODING</title><link rel="stylesheet" href="./account.css">
+<title>로그인 | GAP CODING</title><link rel="stylesheet" href="./account.css?v=entry3">
 <script>if(location.search==='?screen=login-5')history.replaceState(null,'',location.pathname);</script>
-<link rel="stylesheet" href="./studio.css?v=1"><script defer src="./studio-shell.js?v=workspace5"></script></head>
+</head>
 <body>
-<header class="school-header"><div class="gap-brand"><img src="./assets/gap-logo.png" width="42" height="42" alt=""><b>GAP CODING</b></div><span class="school-section">파이썬 실습실 <i>›</i> <b>로그인</b></span><button class="gear-button" id="personalSettings" aria-label="개인 설정" title="개인 설정"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M9.3 3l.6-1h4.2l.6 2.4 2 .9 2.2-.8 2 3.5-1.6 1.7.2 2.4 1.5 1.8-2 3.5-2.3-.7-2 1-.5 2.3h-4l-.7-2.4-2-.9-2.2.8-2-3.5L5 13.3v-2.6L3.3 9l2-3.5 2.4.7 2-1z M15.5 11.7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg></button></header><nav class="studio-rail" aria-label="시작 메뉴"><a class="rail-link" aria-label="로그인" title="로그인" href="./?screen=login-5" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M13 3h7v18h-7 M2 12h13m-5-5 5 5-5 5"/></svg><span class="rail-tip">로그인</span></a><a class="rail-link" aria-label="회원가입" title="회원가입" href="./signup.html?v=workspace5" ><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M14 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 21v-2c0-4 4-6 8-6m8-1v8m-4-4h8"/></svg><span class="rail-tip">회원가입</span></a></nav><dialog id="personal"><h2>개인 설정</h2><label>실습 코드 글자 크기 <select id="codeSize"><option value="16">기본</option><option value="19">크게</option><option value="22">아주 크게</option></select></label><form method="dialog"><button>닫기</button></form></dialog>
+<header class="school-header"><div class="gap-brand"><img src="./assets/gap-logo.png" width="42" height="42" alt=""><b>GAP CODING</b></div><span class="school-section">파이썬 실습실</span></header>
 <main id="entry"><article aria-labelledby="title">
 <h1 id="title">로그인</h1>
 <form method="post" id="loginForm" aria-label="로그인">
 <label>아이디<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9_]{3,32}" maxlength="32" required></label>
 
-<label>비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+<div class="password-field"><label for="password">비밀번호</label><div class="password-control"><input id="password" name="password" type="password" autocomplete="current-password" required><button type="button" class="visibility" aria-label="비밀번호 표시" aria-pressed="false" aria-controls="password"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18"/></svg></button></div></div>
 <p role="status"></p><button type="submit">로그인</button>
 </form>
-<footer>처음 방문하셨나요? <a href="./signup.html?v=workspace5">회원가입</a></footer>
+<footer>계정이 없으신가요? <a href="./signup.html">회원가입</a></footer>
 </article></main>
 
-<script type="module" src="./entry.js?v=boy2"></script>
+<script type="module" src="./entry.js?v=entry3"></script>
 </body></html>
