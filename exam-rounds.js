@@ -118,16 +118,27 @@ export async function openRounds(root,db,{course='',courses=[],admin=false}={}){
     action('회차 목록',async()=>{await flush();closed=true;course=r.course;await list()});
     action('저장',()=>flush());
     action('시험지 미리보기',async()=>{await flush();view='preview';paint()});
-    action('검수',async()=>{await flush();view='publish';paint()},'primary');
+    action('검수',async()=>{await flush();view='review';paint()});
+    action('공개',async()=>{await flush();view='publish';paint()},'primary');
     function paint(){
       work.replaceChildren();summary();
       if(view!=='edit'){
         button(work,'편집',()=>{view='edit';paint()});
         if(view==='preview'){r.items.forEach((q,i)=>renderItem(work,q,i+1,{db,readonly:true}));return}
-        node(work,'h2','검수');let issues=0;
-        r.items.forEach((q,i)=>{const issue=check(q);if(issue){issues++;button(work,(i+1)+'번 · '+issue,()=>{selected=i;view='edit';paint()})}});
-        if(r.items.length!==r.target||total(r.items)!==r.points){issues++;node(work,'p','목표 문항 수와 총배점을 맞춰 주세요.')}
-        if(issues)return;
+        const problems=r.items.map(check);
+        const countOK=r.items.length===r.target;
+        const pointsOK=total(r.items)===r.points;
+        const valid=countOK && pointsOK && !problems.some(Boolean);
+        if(view==='review' || !valid){
+          view='review';
+          node(work,'h2','검수 결과');
+          node(work,'p','문항 수 '+r.items.length+' / '+r.target+' · 총배점 '+total(r.items)+' / '+r.points+'점');
+          if(!countOK||!pointsOK)node(work,'p','목표 문항 수와 총배점을 확인하세요.');
+          problems.forEach((issue,i)=>{if(issue)button(work,(i+1)+'번 · '+issue,()=>{selected=i;view='edit';paint()})});
+          if(valid)node(work,'p','전체 '+r.items.length+'문항 통과');
+          return;
+        }
+        node(work,'h2','공개 일정');
         const form=node(work,'form','','round-schedule');
         const dates=['응시 시작','응시 마감','결과 공개'].map(label=>{const n=field(form,label,'',()=>{},'datetime-local');n.required=true;return n});
         const submit=node(form,'button','공개','primary');submit.type='submit';
