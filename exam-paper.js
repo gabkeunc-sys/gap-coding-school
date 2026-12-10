@@ -1,4 +1,4 @@
-import {choiceNumbers} from './exam-number.js?v=paper1';
+import {choiceNumber} from './exam-number.js?v=ring4';
 
 function add(parent,tag,text='',className='') {
   const node=document.createElement(tag);
@@ -51,7 +51,7 @@ export function renderItem(parent,q,number,{value=null,change=()=>{},readonly=fa
     const label=add(answers,'label','','paper-option');
     const radio=add(label,'input');radio.type='radio';radio.name=name;radio.disabled=readonly;radio.checked=index===value;
     radio.onchange=()=>change(index);
-    add(label,'span',choiceNumbers[index],'paper-letter');
+    label.append(choiceNumber(index));
     add(label,'span',choice,'paper-option-text');
   });
 }

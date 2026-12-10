@@ -1,5 +1,5 @@
-import {renderItem,materialEditor} from './exam-paper.js?v=paper1';
-import {questionNumber, choiceNumbers} from './exam-number.js?v=paper1';
+import {renderItem,materialEditor} from './exam-paper.js?v=ring4';
+import {questionNumber, choiceNumber} from './exam-number.js?v=ring4';
 const el=(tag,text='',parent)=>{const n=document.createElement(tag);n.textContent=text;if(parent)parent.append(n);return n};
 const button=(parent,text,fn)=>{const b=el('button',text,parent);b.type='button';b.onclick=fn;return b};
 function input(parent,label,value='',type='text'){const l=el('label',label,parent),n=el('input','',l);n.type=type;n.value=value;n.required=true;return n}
@@ -61,7 +61,7 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
     const answer=input(group,'정답',seed.answer||'');
     questions.push(()=>({...common(),answer:answer.value}));
    }else{
-    const options=[0,1,2,3].map(i=>input(group,choiceNumbers[i],seed.choices?.[i]||''));
+    const options=[0,1,2,3].map(i=>{const option=input(group,'',seed.choices?.[i]||'');option.parentElement.prepend(choiceNumber(i));return option});
     const key=input(group,'정답 번호',String((seed.key??0)+1),'number');key.min=1;key.max=4;
     questions.push(()=>({...common(),choices:options.map(x=>x.value),key:Number(key.value)-1}));
    }
@@ -95,7 +95,8 @@ export async function coursePage(root,{db,course,lessons,view,openPractice,useBa
     if(key!=null){
      const written=q.kind==='주관식';
      const correct=written?mine?.trim()===key:mine===key;
-     el('p',correct?'정답':'정답 · '+(written?key:choiceNumbers[key]+' '+q.choices[key]),detail);
+     const result=el('p',correct?'정답':'정답 · ',detail);
+     if(!correct){if(!written)result.append(choiceNumber(key),' ');result.append(written?key:q.choices[key])}
     }
    });
   }

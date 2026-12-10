@@ -1,5 +1,5 @@
-import {openBank} from './question-bank.js?v=paper1';
-import {coursePage} from '../course-ui.js?v=paper1';
+import {openBank} from './question-bank.js?v=ring4';
+import {coursePage} from '../course-ui.js?v=ring4';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';

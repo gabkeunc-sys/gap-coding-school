@@ -1,5 +1,5 @@
-import {renderItem,materialEditor} from '../exam-paper.js?v=paper1';
-import {choiceNumbers} from '../exam-number.js?v=paper1';
+import {renderItem,materialEditor} from '../exam-paper.js?v=ring4';
+import {choiceNumber} from '../exam-number.js?v=ring4';
 function element(parent, tag, text = '', className = '') {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -101,7 +101,7 @@ export function openBank(root, db) {
     function renderType() {
       details.replaceChildren();
       if (q.kind==='객관식') {
-        q.choices.forEach((v,i)=>field(details,choiceNumbers[i],v,s=>{q.choices[i]=s;changed();}));
+        q.choices.forEach((v,i)=>field(details,'',v,s=>{q.choices[i]=s;changed();}).parentElement.prepend(choiceNumber(i)));
         const key=select(details,'정답 번호',['1','2','3','4'],String(q.key+1));
         key.onchange=()=>change('key',Number(key.value)-1);
       } else {

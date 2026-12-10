@@ -8,4 +8,9 @@ export function questionNumber(heading, number) {
   heading.prepend(badge, ' ');
 }
 
-export const choiceNumbers = ['①', '②', '③', '④'];
+export function choiceNumber(index) {
+  const badge = document.createElement('span');
+  badge.className = 'choice-number';
+  badge.textContent = String(index + 1);
+  return badge;
+}
