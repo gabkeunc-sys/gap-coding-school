@@ -266,7 +266,7 @@ async function applyRoute(){
  $('extra').hidden=learning||work;$('practice').hidden=!work;
  const labels={notes:'강의노트',practice:'실습',analysis:'수업 현황 분석',course:'수업 설정',exams:'시험',grades:'성적',dashboard:'대시보드','manage-exams':'시험·평가 설정'};
  $('place').textContent=work?'파이썬 실습실':labels[wanted];
- for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===wanted||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
+ for(const b of document.querySelectorAll('[data-route]')){if(b.dataset.route===(work?'practice':wanted)||(wanted==='manage-exams'&&b.dataset.route==='exams'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}
  if(work){
    if(!$('chapterExamples').children.length || (wanted==='practice' && exerciseById.has(quizId))){
      const chapter=chapters.find(ch=>ch.examples.some(ex=>(ex.quiz||ex.lesson)===lesson.id))||chapters[0];
