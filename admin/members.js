@@ -24,12 +24,14 @@ function field(label,name,value='',type='text'){
   wrap.append(input);$('fields').append(wrap);
 }
 function edit(kind,member){
-  person=member; action=kind;
+  person=member; action=kind;$('action').dataset.kind=kind;
   const names={add:'회원 추가',edit:'회원정보 수정',password:'비밀번호 변경',delete:'회원 삭제'};
   $('title').textContent=names[kind]+(member?' · '+member.username:'');
   $('fields').replaceChildren();$('error').textContent='';
   if(kind==='add'){field('아이디','username');field('초기 비밀번호','password','','password')}
-  if(kind==='edit'){field('표시 이름','name',member.display_name);field('과정','course',member.course)}
+  if(kind==='edit'){
+    $('fields').append(element('p',member.username+' · '+roleNames[member.role],'edit-identity'));
+    field('표시 이름','name',member.display_name);field('과정','course',member.course)}
   if(kind==='password'){field('새 비밀번호','password','','password');field('새 비밀번호 확인','confirm','','password')}
   if(kind==='delete'){
     const notice=document.createElement('p');
@@ -56,27 +58,81 @@ $('action').oncancel=e=>{if($('save').disabled)e.preventDefault()};
 $('action').onclose=()=>$('fields').replaceChildren();
 $('cancel').onclick=()=>$('action').close();
 $('new').onclick=()=>edit('add');
+const roleNames={admin:'관리자',professor:'교수회원',student:'학생회원'};
+function element(tag,text,cls){
+  const el=document.createElement(tag);
+  el.textContent=text;if(cls)el.className=cls;
+  return el;
+}
+function memberRow(member){
+  const row=element('article','','directory-row directory-grid');
+  const name=button(member.display_name||member.username,()=>edit('edit',member));
+  name.className='name-link';name.setAttribute('aria-label',(member.display_name||member.username)+' 회원정보 수정');
+  const identity=element('div','','member-identity');
+  identity.append(name,element('small',member.username));
+  const role=element('span',roleNames[member.role],'member-role');
+  const course=element('span',member.course||'미배정','member-course');
+  const stats=button('성적 분석',()=>{focusRow=stats;focusScroll=window.scrollY;person=member;return analyze()});
+  stats.className='stats-link';
+  stats.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3v14h14M7 13V9m4 4V5m4 8v-3"/></svg>');
+  const menu=element('details','','member-more'),summary=element('summary','⋯');
+  summary.setAttribute('aria-label',member.username+' 더보기');
+  const actions=element('div','','more-actions');
+  const item=(text,kind)=>button(text,()=>{menu.open=false;summary.focus();edit(kind,member)});
+  actions.append(item('비밀번호 변경','password'));
+  if(member.role!=='admin')actions.append(item('회원 삭제','delete'));
+  menu.append(summary,actions);row.append(identity,role,course,stats,menu);
+  return row;
+}
+function closeMenus(except){
+  for(const menu of $('rows').querySelectorAll('details[open]'))if(menu!==except)menu.open=false;
+}
+document.addEventListener('click',event=>closeMenus(event.target.closest('.member-more')));
+$('rows').addEventListener('keydown',event=>{
+  const menu=event.target.closest('.member-more');
+  if(menu && event.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
+});
+let searchTimer;
+function filterList(){
+  clearTimeout(searchTimer);page=1;return refresh();
+}
+$('memberSearch').oninput=()=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{if(!$('directory').hidden)filterList()},180);
+};
+$('courseFilter').onchange=$('roleFilter').onchange=filterList;
 async function refresh(){
   const ticket=++version;
-  const users=await api('list',{page});
-  if(ticket!==version)return;
-  if(!users.length&&page>1){page--;return refresh()}
-  const profiles=users.length?await db.from('school_members').select('user_id,display_name,member_kind,course').in('user_id',users.map(u=>u.id)):{data:[]};
-  if(profiles.error)throw profiles.error;
-  if(ticket!==version)return;
-  const rows=document.createDocumentFragment();
-  for(const user of users){
-    const member={...user,...profiles.data.find(p=>p.user_id===user.id)};
-    const row=document.createElement('article'),name=document.createElement('strong'),meta=document.createElement('small'),info=document.createElement('div'),actions=document.createElement('div');
-    row.className='member';name.textContent=member.display_name||user.username;
-    meta.textContent=[user.username,user.id===currentUser.id?'관리자':member.member_kind==='professor'?'교수회원':'학생회원',member.course].filter(Boolean).join(' · ');
-    info.append(name,meta);row.append(info,actions);
-    const stats=button('성적 분석',()=>{focusRow=stats;focusScroll=window.scrollY;person=member;return analyze()});
-    actions.append(stats,button('회원정보 수정',()=>edit('edit',member)),button('비밀번호 변경',()=>edit('password',member)));
-    if(user.id!==currentUser.id)actions.append(button('회원 삭제',()=>edit('delete',member)));
-    rows.append(row);
+  const search=$('memberSearch').value.trim(),role=$('roleFilter').value,course=$('courseFilter').value;
+  const notice=$('memberNotice');
+  $('prev').disabled=$('next').disabled=true;notice.textContent='조회 중…';
+  try{
+    const {data,error}=await db.rpc('member_directory',{search_term:search,role_filter:role,course_filter:course,page_no:page});
+    if(ticket!==version)return;
+    if(error)throw error;
+    page=data.page;
+    $('memberCount').textContent=data.total+'명';
+    $('courseFilter').replaceChildren(new Option('전체 과정',''),...data.courses.map(c=>new Option(c,c)));
+    if(course&&!data.courses.includes(course))$('courseFilter').add(new Option(course,course));
+    $('courseFilter').value=course;
+    $('rows').replaceChildren(...data.members.map(memberRow));
+    notice.replaceChildren();
+    if(!data.matches){
+      notice.textContent=data.total?'검색 결과가 없습니다. ':'등록된 회원이 없습니다.';
+      if(search||role||course)notice.append(button('검색 조건 초기화',()=>{
+        for(const id of ['memberSearch','roleFilter','courseFilter'])$(id).value='';
+        return filterList();
+      }));
+    }
+    const countLabel=search||role||course?'검색 결과 ':'전체 ';
+    $('rangeLabel').textContent=countLabel+data.matches+'명'+(data.matches?' 중 '+((page-1)*25+1)+'–'+Math.min(page*25,data.matches)+'명':'');
+    $('prev').disabled=page<=1;$('next').disabled=page*25>=data.matches;
+    $('page').textContent=page+' / '+Math.max(1,Math.ceil(data.matches/25));
+  }catch(error){
+    if(ticket!==version)return;
+    $('rows').replaceChildren();$('rangeLabel').textContent=$('page').textContent='';
+    notice.textContent='회원 목록을 불러오지 못했습니다. ';notice.append(button('다시 시도',refresh));
   }
-  $('rows').replaceChildren(rows);$('prev').disabled=page===1;$('next').disabled=users.length<50;$('page').textContent=page+'페이지';
 }
 function loadCharts(){
   chartLoad??=new Promise(resolve=>{
