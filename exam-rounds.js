@@ -116,14 +116,15 @@ export async function openRounds(root,db,{course='',courses=[],admin=false}={}){
     function summary(){metrics.textContent=r.items.length+'/'+r.target+'문항 · '+counts(r.items)+' · 배점 '+total(r.items)+'/'+r.points+'점'}
     function action(text,fn,style){return button(actions,text,safe(fn),style)}
     action('회차 목록',async()=>{await flush();closed=true;course=r.course;await list()});
+    const editButton=action('편집',()=>{view='edit';paint()});
     action('저장',()=>flush());
     action('시험지 미리보기',async()=>{await flush();view='preview';paint()});
     action('검수',async()=>{await flush();view='review';paint()});
     action('공개',async()=>{await flush();view='publish';paint()},'primary');
     function paint(){
+      editButton.disabled=view==='edit';
       work.replaceChildren();summary();
       if(view!=='edit'){
-        button(work,'편집',()=>{view='edit';paint()});
         if(view==='preview'){r.items.forEach((q,i)=>renderItem(work,q,i+1,{db,readonly:true}));return}
         const problems=r.items.map(check);
         const countOK=r.items.length===r.target;
