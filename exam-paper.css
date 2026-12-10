@@ -97,3 +97,8 @@
 @media(forced-colors:active) {
   .paper-number,.paper-option:has(input:checked) .choice-number {outline:1px solid currentColor}
 }
+
+.paper-image{margin:22px 0;text-align:center}
+.paper-image img,.lecture-image-field img{display:block;max-width:100%;height:auto;object-fit:contain;margin:auto}
+.lecture-image-field img{max-height:220px}
+.lecture-image-field[hidden]{display:none!important}

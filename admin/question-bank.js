@@ -1,5 +1,5 @@
-import {renderItem,materialEditor} from '../exam-paper.js?v=ring4';
-import {choiceNumber} from '../exam-number.js?v=ring4';
+import {renderItem,materialEditor} from '../exam-paper.js?v=img1';
+import {choiceNumber} from '../exam-number.js?v=img1';
 function element(parent, tag, text = '', className = '') {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -90,7 +90,7 @@ export function openBank(root, db) {
     field(form,'챕터',q.chapter,v=>change('chapter',v));
     field(form,'관리용 제목',q.title,v=>change('title',v));
     field(form,'질문',q.prompt,v=>change('prompt',v),true);
-    materialEditor(form,q.material,v=>change('material',v));
+    const readMaterial=materialEditor(form,q.material,v=>change('material',v),db);
     const details = element(form,'div');
     field(form,'정답 해설',q.explanation,v=>change('explanation',v),true);
     const actions = element(root,'div','','bank-actions');
@@ -111,7 +111,7 @@ export function openBank(root, db) {
     function renderPreview() {
       preview.replaceChildren();
       element(preview,'h2','출력 화면');
-      renderItem(preview,q,1);
+      renderItem(preview,q,1,{db});
     }
     function lock(value) {
       busy=value;
@@ -127,7 +127,7 @@ export function openBank(root, db) {
           if(q.kind==='주관식'&&!q.answer.trim())throw Error('정답을 입력하세요.');
         }
         lock(true);
-        const content={...q};
+        const content={...q,material:await readMaterial()};
         for(const k of (q.kind==='객관식'?['answer']:['choices','key'])) delete content[k];
         const bank=db.from('question_bank');
         const write=row?bank.update({content,status:state,revision:row.revision+1}).eq('id',row.id).eq('revision',row.revision):bank.insert({content,status:state});
