@@ -1,4 +1,4 @@
-import {questionNumber} from '../exam-number.js';
+import {questionNumber, choiceNumbers} from '../exam-number.js';
 function element(parent, tag, text = '', className = '') {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -99,7 +99,7 @@ export function openBank(root, db) {
     function renderType() {
       details.replaceChildren();
       if (q.kind==='객관식') {
-        q.choices.forEach((v,i)=>field(details,'보기 '+(i+1),v,s=>{q.choices[i]=s;changed();}));
+        q.choices.forEach((v,i)=>field(details,choiceNumbers[i],v,s=>{q.choices[i]=s;changed();}));
         const key=select(details,'정답 번호',['1','2','3','4'],String(q.key+1));
         key.onchange=()=>change('key',Number(key.value)-1);
       } else {
@@ -113,7 +113,7 @@ export function openBank(root, db) {
       questionNumber(element(preview,'h3',q.title||'문제 제목'),1);
       element(preview,'p',q.prompt);
       if(q.kind==='객관식') {
-        q.choices.forEach((v,i)=>{const label=element(preview,'label','','bank-option');const radio=element(label,'input'); radio.type='radio'; radio.name='preview-choice';label.append('보기 '+(i+1)+' · '+v);});
+        q.choices.forEach((v,i)=>{const label=element(preview,'label','','bank-option');const radio=element(label,'input'); radio.type='radio'; radio.name='preview-choice';label.append(choiceNumbers[i]+' '+v);});
       } else {
         const answer = field(preview,'답안','',()=>{});
         answer.placeholder='답을 입력하세요';

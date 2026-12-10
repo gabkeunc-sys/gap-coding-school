@@ -7,3 +7,5 @@ export function questionNumber(heading, number) {
   badge.append(prefix, String(number));
   heading.prepend(badge, ' ');
 }
+
+export const choiceNumbers = ['①', '②', '③', '④'];
