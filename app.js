@@ -1,3 +1,4 @@
+import MarkdownIt from './assets/vendor/markdown-it-15.0.3.js';
 import {db} from './access.js';
 import {notesFor, runEvidence, localExplanation} from './tutor-context.js?v=echo1';
 import {similarities} from './tutor-search.js?v=codeRag1';
@@ -133,16 +134,17 @@ function prepare(prompt,ticket){
  if(Object.hasOwn(data,'answer')){if(activeHelp)displayHelp(activeHelp,localExplanation(data.answer,activeHelp));activeHelp=null;setWorking(false);showState('로딩 완료 · 질문 가능')}};
  showState('모델 캐시 확인 · 모델 준비 중');ai.postMessage({prepare:true,device})
 }
+const markdown = new MarkdownIt({html:false, breaks:true}).disable('image');
 function displayHelp(help, answer) {
  const body=answer || help.passages[0];
  const row=document.createElement('article');row.className='tutor-answer';
  const avatar=document.createElement('img');avatar.src='./assets/gap-logo.png';avatar.alt='';row.append(avatar);
  const content=document.createElement('div');row.append(content);
  if(help.evidence)content.append(node('pre',help.evidence));
- for(const part of body.split(/(```[\s\S]*?```)/g).filter(Boolean)){
-   const fenced=part.startsWith('```');
-   content.append(node(fenced?'pre':'p',fenced?part.slice(3,-3).replace(/^[a-zA-Z0-9_+-]*\n/,''):part.trim()));
- }
+ const message=document.createElement('div');
+ message.className='tutor-markdown';
+ message.innerHTML=markdown.render(body);
+ content.append(message);
  for(const note of help.notes){
    const link=node('button','참고 강의노트 · '+note.heading);link.type='button';
    link.prepend($('sourceIcon').content.cloneNode(true));

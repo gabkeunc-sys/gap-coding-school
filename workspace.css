@@ -85,3 +85,15 @@ body #practice:not(.help-folded)>#helpDrawer{display:flex;flex-direction:column;
 @media(max-width:759px){body #practice:not(.help-folded)>#helpDrawer{height:min(76dvh,650px);min-height:340px}}
 
 #apiSettings fieldset{display:grid;gap:10px;border:1px solid #ded2b9;border-radius:8px;margin:12px 0;padding:14px}#apiSettings label{display:grid;gap:3px}#apiSettings input,#apiSettings select{width:100%;padding:7px}#personal{max-height:90dvh;overflow:auto}
+
+.tutor-markdown{min-width:0;max-width:100%;overflow-x:auto;overflow-wrap:anywhere;line-height:1.65}
+#chat .tutor-markdown p{white-space:normal}
+.tutor-markdown :is(h1,h2,h3,h4,h5,h6){margin:1em 0 .35em;line-height:1.35}
+.tutor-markdown h1{font-size:1.26em}.tutor-markdown h2{font-size:1.16em}.tutor-markdown h3{font-size:1.06em}
+.tutor-markdown>:first-child{margin-top:0}.tutor-markdown :is(ol,ul){padding-inline-start:1.5em;margin:.4em 0 .75em}
+.tutor-markdown blockquote{margin:.6em 0;padding-left:.8em;border-left:3px solid #e8ad38}
+.tutor-markdown :not(pre)>code{background:#f0eadf;padding:.08em .28em;border-radius:3px}
+.tutor-markdown pre{white-space:pre;overflow-x:auto;overflow-wrap:normal;background:#292722;color:#fff6de;padding:10px}
+.tutor-markdown table{border-collapse:collapse;margin:.6em 0;font-size:.92em}
+.tutor-markdown :is(th,td){border:1px solid #ded3bc;padding:.28em .5em;text-align:start}
+.tutor-markdown th{background:#fff0c3}.tutor-markdown a{color:#754a08;text-decoration:underline}
