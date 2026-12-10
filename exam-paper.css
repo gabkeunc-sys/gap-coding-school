@@ -43,10 +43,10 @@
 .paper-answers[role=radiogroup] {border-block: 1px solid var(--line)}
 #examAuthor .paper-item label.paper-option,.paper-item label.paper-option {
   position: relative; display: grid; grid-template-columns: 29px minmax(0,1fr);
-  align-items: baseline; gap: 12px; box-sizing: border-box; min-height: 50px;
-  margin: 0; padding: 12px 14px; cursor: pointer; background: transparent;
+  align-items: baseline; gap: 12px; box-sizing: border-box; min-height: 40px;
+  margin: 0; padding: 6px 12px; cursor: pointer; background: transparent;
   border: 0; border-radius: 0; color: var(--ink);
-  font: 450 16px/1.55 system-ui,sans-serif;
+  font: 450 18px/1.28 system-ui,sans-serif;
 }
 .paper-item .paper-option + .paper-option {box-shadow: inset 0 1px var(--line)}
 .paper-item .paper-option input[type=radio] {position:absolute; opacity:0; width:1px; height:1px; margin:0}
