@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const dist='dist';
+fs.mkdirSync(dist,{recursive:true});
+for(const f of fs.readdirSync('.')) if(/\.(html|js|css)$/.test(f)||f==='lessons.json') fs.copyFileSync(f,dist+'/'+f);
+for(const dir of ['assets','admin']) fs.cpSync(dir,dist+'/'+dir,{recursive:true});
+fs.copyFileSync('server/client.js',dist+'/netlify-client.js');
+fs.writeFileSync(dist+'/access.js',fs.readFileSync('access.js','utf8').replace(/^.*createClient.*\n/gm,'').replace(/^import .*config.*$/m,"export {db} from './netlify-client.js'; import {db} from './netlify-client.js';"));
+fs.writeFileSync(dist+'/config.js',"export const config={model:'onnx-community/Qwen2.5-Coder-0.5B-Instruct'};\n");
+const migrationDir='netlify/database/migrations';
+fs.mkdirSync(migrationDir,{recursive:true});
+const historical=fs.readdirSync('supabase/migrations').sort().filter(f=>f.endsWith('.sql') && !f.includes('account_api') && !f.includes('qualify_account'));
+const parts=['server/base.sql',...historical.map(f=>'supabase/migrations/'+f),'server/app.sql'];
+const schema=parts.map(p=>fs.readFileSync(p,'utf8').replace(/^\s*(begin|commit);\s*$/gim,'')).join('\n').replace(/\b(authenticated|anon|service_role)\b/g,(_,r)=>'gap_'+r);
+fs.writeFileSync(migrationDir+'/0001_school.sql',schema);
