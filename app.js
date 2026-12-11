@@ -179,7 +179,6 @@ compact.addEventListener('change',()=>{
  const chart=$('chart-mode');
  if(chart && mobileApiOnly()){chart.value='api';chart.onchange?.()}
 });
-$('mobileApiSettings').onclick=()=>$('personalSettings').click();
 function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중')+' · Qwen':m==='rule'?'규칙 기반 · 로컬':'외부 API'+(apiSettings()?' · '+apiSettings().model:'');$('apiComposer').hidden=m!=='api';$('question').disabled=m!=='api';$('disclosure').hidden=m!=='api'}
 function setWorking(value){
  working=value;
@@ -267,7 +266,7 @@ async function ask(kind){
    }
    if(ticket!==epoch)return;
    locationLabel();
-   if(!settings){activeHelp=null;setWorking(false);showState('API 키가 없습니다. API 설정에서 키를 등록하세요.');return}
+   if(!settings){activeHelp=null;setWorking(false);showState('톱니바퀴 설정에서 API 키를 등록하세요.');return}
  }
  post(q);
  if(general)$('question').value='';
