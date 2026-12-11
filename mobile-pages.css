@@ -1,0 +1,40 @@
+.phone-exam-meta,.phone-period,#phone-comparison { display:none; }
+@media (max-width:759px) {
+  #extra:has(.exam-row) #extraTitle,#dashboard>.sidehead h2 { font-size:22px;line-height:1.35; }
+  :is(#extra,#dashboard) .exam-row { padding:16px;min-width:0; }
+  .exam-row h3,.chart-grid figcaption,#records h3,.interpret h2 { font-size:18px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere; }
+  .exam-row h3 { margin:0 0 8px; }
+  .exam-row .desktop-exam-meta,#comparison-values,.chapter-progress .progress-separator { display:none; }
+  .phone-exam-meta { display:block;font-size:14px;line-height:1.55; }
+  .exam-row:has(.phone-exam-meta) { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px; }
+  .exam-row:has(.phone-exam-meta)>* { grid-column:1/-1; }
+  .exam-row:has(.phone-exam-meta)>h3 { grid-column:1;grid-row:1; }
+  .exam-row .phone-exam-meta { display:contents; }
+  .phone-exam-meta .exam-state { grid-column:2;grid-row:1;align-self:start;border-radius:6px;padding:3px 7px;background:#fff1bd;white-space:nowrap; }
+  .phone-exam-meta :is(p,dl) { grid-column:1/-1;margin:0;color:#554d40; }
+  .phone-exam-meta dl { display:grid;grid-template-columns:auto 1fr;gap:2px 12px; }
+  .phone-exam-meta dd { margin:0; }
+  .exam-row>button,.exam-row form>button,#explainCharts { min-height:44px;font-size:16px; }
+  .exam-row>button,.exam-row form>button:last-child { background:#ffd43c;color:#302617;font-weight:650; }
+  .exam-row .paper-item { padding:14px 10px;min-width:0; }
+  .exam-row .paper-heading { font-size:18px; }
+  .exam-row label.paper-option { min-height:44px;font-size:16px;line-height:1.55;padding:9px 6px;column-gap:6px; }
+  .exam-row .paper-option-text { overflow-wrap:anywhere; }
+  .exam-row .exam-score,#phone-comparison dd { font-size:27px;line-height:1.25;font-weight:750;font-variant-numeric:tabular-nums; }
+  .exam-row .exam-result-count { display:block;margin:4px 0 10px;font-size:14px; }
+  .exam-row summary { padding-block:9px;font-size:16px; }
+  #records .chapter-progress { display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin:0;padding:11px 0;font-size:16px;line-height:1.5; }
+  .chapter-score { font-weight:700;white-space:nowrap; }
+  .chapter-count { grid-column:1/-1;font-size:14px;color:#655b4b; }
+  #dashboard .insight-board { display:flex;flex-direction:column;gap:12px; }
+  #dashboard .chart-grid { display:contents; }
+  #dashboard #metric-comparison { order:-2; }
+  #dashboard .interpret { order:-1;margin:0; }
+  #dashboard .chart-grid figure,#dashboard .interpret { padding:16px; }
+  #dashboard .phone-period { display:block;font-size:14px;color:#655b4b;font-weight:500; }
+  #phone-comparison { display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0; }
+  #phone-comparison>div { padding:10px;background:#fff6d7;border-radius:8px; }
+  #phone-comparison dt,.chart-grid small,.chart-grid details { font-size:14px; }
+  #phone-comparison dd { margin:3px 0 0; }
+  #dashboard .interpret #explainText { font-size:16px;line-height:1.6; }
+}

@@ -7,7 +7,7 @@ function input(parent,label,value='',type='text'){const l=el('label',label,paren
 const date=val=>new Date(val).toLocaleString('ko-KR');
 function renderExamResult(card,exam,db) {
  const {answers,correct:keys,score}=exam.attempt;
- el('strong',score+'점',card);
+ el('strong',score+'점',card).className='exam-score';
  const graded=Array.isArray(keys) && keys.length===exam.questions.length && Array.isArray(answers);
  const matches=graded && exam.questions.map((q,i)=>q.kind==='주관식'
   ? typeof answers[i]==='string' && answers[i].replace(/^[ \t\r\n]+|[ \t\r\n]+$/g,'')===keys[i]
@@ -89,7 +89,14 @@ export async function coursePage(root,{db,course,lessons,view,openPractice}){
   const card=el('section','',page);card.className='exam-row';el('h3',exam.title,card);
   const submitted=exam.attempt?.submitted,closed=Date.now()>=Date.parse(exam.closes_at);
   const state=submitted?'제출 완료':closed?'마감':Date.now()<Date.parse(exam.opens_at)?'응시 예정':exam.attempt?'진행 중':'응시 가능';
-  el('p',[state,exam.questions.length+'문항','총 '+exam.questions.reduce((sum,q)=>sum+Number(q.weight),0)+'점',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card);
+  el('p',[state,exam.questions.length+'문항','총 '+exam.questions.reduce((sum,q)=>sum+Number(q.weight),0)+'점',date(exam.opens_at)+' ~ '+date(exam.closes_at)].join(' · '),card).className='desktop-exam-meta';
+  const meta=el('div','',card);meta.className='phone-exam-meta';
+  el('span',state,meta).className='exam-state';
+  el('p',exam.questions.length+'문항 · 총 '+exam.questions.reduce((sum,q)=>sum+Number(q.weight),0)+'점',meta);
+  const schedule=el('dl','',meta);
+  for(const [label,time] of [['시작',exam.opens_at],['마감',exam.closes_at]]){
+   el('dt',label,schedule);el('dd',date(time),schedule);
+  }
   if(submitted&&exam.attempt.score!=null)renderExamResult(card,exam,db);
   if(submitted||closed||state==='응시 예정')continue;
   const start=button(card,exam.attempt?'이어서 응시':'응시하기',()=>{start.hidden=true;

@@ -9,9 +9,9 @@ import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=mobileDrawer1';
 let apiSettings=()=>null;
 let syncApiSettings=async()=>{throw Error('로그인 정보를 불러오는 중입니다. 잠시 후 다시 시도하세요.')};
-import {renderInsights,resetInsights} from './insights.js?v=chartFooter1';
+import {renderInsights,resetInsights} from './insights.js?v=mobilePages1';
 import {cachedModelFiles} from './model-cache.js';
-import {coursePage} from './course-ui.js?v=metrics5';
+import {coursePage} from './course-ui.js?v=mobilePages1';
 import {showIdentity} from './identity.js';
 import {config} from './config.js';
 const $=id=>document.getElementById(id);
@@ -357,7 +357,12 @@ async function showLearning(){
  add('h2','학습이해도');
  for(const [i,chapter] of chapters.entries()){
   const ids=exampleIds(chapter),values=measured(ids);
-  add('p',(i+1)+'장 · '+chapter.title+' · '+(values.length?mean(values)+'%':'미측정')+' · 예시 제출 '+values.length+'/'+ids.length+'개');
+  const row=add('p','');row.className='chapter-progress';
+  add('span',(i+1)+'장 · '+chapter.title,row);
+  add('span',' · ',row).className='progress-separator';
+  add('span',values.length?mean(values)+'%':'미측정',row).className='chapter-score';
+  add('span',' · ',row).className='progress-separator';
+  add('span','예시 제출 '+values.length+'/'+ids.length+'개',row).className='chapter-count';
  }
  add('h3','실습별 제출 기록');const scroll=add('div','');scroll.className='table-scroll';scroll.tabIndex=0;
  scroll.setAttribute('role','region');scroll.setAttribute('aria-label','실습별 제출 기록');

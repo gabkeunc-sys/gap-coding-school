@@ -39,8 +39,16 @@ function draw(id,type,labels,values,unit,empty){
  const colors=['#c99c81','#eea646','#f6cf44','#339585'];
  const radar=type==='radar', ring=type==='doughnut';
  const options={responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:ring,position:'bottom'},tooltip:{callbacks:{label:c=>String(labels[c.dataIndex])+': '+values[c.dataIndex]+unit}}}};
- if(radar)options.scales={r:{min:0,max:100,ticks:{stepSize:25},pointLabels:{font:{size:10}}}};
+ const mobile=()=>matchMedia('(max-width:759px)').matches;
+ function shortLabel(label){
+  const letters=Array.from(String(label));
+  return letters.length>8?[letters.slice(0,8).join(''),letters.slice(8,16).join('')+(letters.length>16?'…':'')]:label;
+ }
+ if(radar)options.scales={r:{min:0,max:100,ticks:{stepSize:25},pointLabels:{font:()=>({size:mobile()?12:10}),callback:label=>mobile()?shortLabel(label):label}}};
  else if(!ring)options.scales={y:{beginAtZero:true,...(type==='bar'?{max:100}:{}),ticks:{precision:0}}};
+ if(id==='tasks')options.scales.x={ticks:{callback:function(value){
+  const label=this.getLabelForValue(value);return mobile()?shortLabel(label):label;
+ }}};
  charts.set(id,new window.Chart(target,{type,data:{labels,datasets:[{data:values,label:unit,borderColor:ring?'#fff':'#a45b0b',backgroundColor:ring?colors:radar?'rgba(242,170,41,.22)':'#f6b83c',pointRadius:4,borderWidth:2,spanGaps:false}]},options}));
 }
 export function renderInsights(db,lessons,attempts,records,start=weekStart(),options={}){
@@ -49,6 +57,14 @@ export function renderInsights(db,lessons,attempts,records,start=weekStart(),opt
   const labels=['학습이해도','학업성취'],values=options.comparison,units=['%','점'];
   $('metric-comparison').hidden=false;
   $('comparison-values').textContent=labels.map((label,i)=>label+' '+(values[i]==null?'미측정':values[i]+units[i])).join(' · ');
+  const metrics=$('phone-comparison');
+  if(metrics){
+   metrics.replaceChildren();
+   labels.forEach((label,i)=>{
+    const group=document.createElement('div'),name=document.createElement('dt'),value=document.createElement('dd');
+    name.textContent=label;value.textContent=values[i]==null?'미측정':values[i]+units[i];group.append(name,value);metrics.append(group);
+   });
+  }
   if(window.Chart)charts.set('comparison',new window.Chart($('plot-comparison'),{
    type:'bar',data:{labels,datasets:[{data:values,backgroundColor:['#d79618','#28756b'],maxBarThickness:64}]},
    options:{responsive:true,maintainAspectRatio:false,animation:false,scales:{y:{min:0,max:100}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.parsed.y+units[c.dataIndex]}}}}
