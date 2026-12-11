@@ -97,7 +97,6 @@ export async function handle(db,env,req){
  if(b.op==='session')return json({user});
  if(b.op==='logout'){if(session)db.remove('sessions',session);return json(null,{'Set-Cookie':cookie('',0)})}
  check(user,'로그인이 필요합니다.',401);
- if(b.op==='close_release_test'&&await sha(user.email)==='0da81467e2ececf75c5bf68bdf38c0f7dfea5e0e0888bc1c60fa6750bb391568')return json(await admin(db,{action:'delete',id:user.id}));
  if(req.method!=='POST')return files(db,user.id,req,url);
  if(b.op==='function'&&b.name==='school-admin'){check(db.isAdmin(user.id),'관리자 권한이 필요합니다.',403);return json(await admin(db,b.body))}
  if(b.op==='rpc'&&b.name==='account_api_settings')return json(await settings(db,env,user.id,b.args||{}));
