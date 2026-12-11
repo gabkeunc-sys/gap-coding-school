@@ -1,0 +1,11 @@
+{
+  "name": "GAP CODING · Python Course",
+  "short_name": "GAP CODING",
+  "lang": "ko",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#fffaf1",
+  "theme_color": "#ffd43c",
+  "icons": [{"src":"gap-logo.png","sizes":"512x512","type":"image/png"}]
+}
