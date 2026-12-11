@@ -12,7 +12,7 @@
  header.school-header:has(#menuOpen){padding:var(--safe-top) var(--side) 0;gap:4px}
  .school-header .header-account>#homeDash{flex-shrink:0;width:44px;height:44px}
  .school-header .profile-switch summary{min-height:44px}
- .school-header .gap-brand b{display:none}
+ header.school-header:has(#menuOpen) .gap-brand b{display:block;font-size:16px}
  #personal{box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));overflow:auto}
  #personal :is(input,select,fieldset){min-width:0;max-width:100%;box-sizing:border-box}
  .school-header #menuOpen{align-items:center;font-size:16px;font-weight:700;min-height:44px;padding:0 8px;border:0;background:transparent}

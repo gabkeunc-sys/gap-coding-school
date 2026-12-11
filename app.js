@@ -266,7 +266,7 @@ async function ask(kind){
    }
    if(ticket!==epoch)return;
    locationLabel();
-   if(!settings){activeHelp=null;setWorking(false);showState('톱니바퀴 설정에서 API 키를 등록하세요.');return}
+   if(!settings){activeHelp=null;setWorking(false);showState('메뉴의 개인 설정에서 API 키를 등록하세요.');return}
  }
  post(q);
  if(general)$('question').value='';
@@ -450,7 +450,7 @@ for(const tab of document.querySelectorAll('.lesson-tabs button')){
 $('mobileExplain').onclick=()=>{toggle(false);go('ask');ask('explain')};
 for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{go(b.dataset.route==='exams'&&memberProfile.member_kind==='professor'&&!adminMode?'manage-exams':b.dataset.route)};
 window.addEventListener('hashchange',applyRoute);
-$('homeDash').onclick=()=>go('dashboard');
+rail.addEventListener('click',e=>{if(mobileMenu.open && e.target.closest('#personalSettings'))mobileMenu.close()},true);
 await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
