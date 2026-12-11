@@ -34,11 +34,16 @@ body > dialog[open] { overflow-y: auto; overscroll-behavior: contain; }
   flex: none;
   margin: auto 0 0;
   padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid #bc992c;
+  border-top: 1px solid #d1aa35;
   background: #ffd43c;
   color: #302617;
   text-align: center;
-  font: 14px/20px system-ui,sans-serif;
+  font: 13px/18px system-ui,sans-serif;
+}
+.site-footer small { font: inherit; color: #51401d; }
+.site-footer small span { margin-inline-start: .3em; font-weight: 600; }
+@media (max-width:759px) {
+  .site-footer { padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); }
 }
 body > .studio-rail { bottom: var(--footer-height); }
 @media (max-width:759px) {
