@@ -1,4 +1,4 @@
-name: Verify Netlify release
+name: Verify Cloudflare release
 on:
   push:
     tags: ['v*']
@@ -13,6 +13,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts
-      - run: node scripts/netlify-build.mjs
-      - run: node --check netlify/functions/school.mjs
-      - run: git diff --exit-code -- netlify/database/migrations
+      - run: node scripts/cloudflare-build.mjs
+      - run: for file in cloudflare/*.mjs; do node --check "$file" || exit 1; done
