@@ -9,7 +9,7 @@ import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=mobileDrawer1';
 let apiSettings=()=>null;
 let syncApiSettings=async()=>{throw Error('로그인 정보를 불러오는 중입니다. 잠시 후 다시 시도하세요.')};
-import {renderInsights,resetInsights} from './insights.js?v=chartmd7';
+import {renderInsights,resetInsights} from './insights.js?v=mobileApi2';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=metrics5';
 import {showIdentity} from './identity.js';
@@ -37,6 +37,8 @@ $('returnNotes').onclick=()=>{
 };
 const exerciseById=new Map(lessons.map(ex=>[ex.id,ex]));
 const phone=navigator.userAgentData?.mobile===true||/iPhone|iPod|Android.*Mobile|Windows Phone|Opera Mini/i.test(navigator.userAgent);
+const compact=matchMedia('(max-width:759px)');
+const mobileApiOnly=()=>phone||compact.matches;
 let user,lesson,assisted=false,python,port,timer,busy=false,ai,device='',ready=false,working=false,epoch=0;
 let owner='guest',authReady=false,lastOutput='',saving=Promise.resolve(),pending=null;
 let lastRun = null, activeHelp = null;
@@ -165,8 +167,19 @@ function run(submit){
 $('run').onclick=()=>run(false);$('submit').onclick=()=>run(true);
 function scrollChat(){const area=$('discussion');area.scrollTop=area.scrollHeight}
 function post(text){const p=node('p',text);p.className='user-message';$('chat').append(p);scrollChat()}
-const modes=phone?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기반','rule'],['외부 API','api']];
-for(const [label,id] of modes)$('mode').add(option(label,id));
+function updateTutorModes(){
+ const mobile=mobileApiOnly();
+ const modes=mobile?[['외부 API','api']]:[['로컬 Qwen','local'],['규칙 기반','rule'],['외부 API','api']];
+ document.body.classList.toggle('mobile-api-only',mobile);
+ $('mode').replaceChildren(...modes.map(([label,id])=>option(label,id)));
+}
+updateTutorModes();
+compact.addEventListener('change',()=>{
+ updateTutorModes();changeMode();
+ const chart=$('chart-mode');
+ if(chart && mobileApiOnly()){chart.value='api';chart.onchange?.()}
+});
+$('mobileApiSettings').onclick=()=>$('personalSettings').click();
 function locationLabel(){const m=$('mode').value;$('location').textContent=m==='local'?'로컬 '+(device||'검사 중')+' · Qwen':m==='rule'?'규칙 기반 · 로컬':'외부 API'+(apiSettings()?' · '+apiSettings().model:'');$('apiComposer').hidden=m!=='api';$('question').disabled=m!=='api';$('disclosure').hidden=m!=='api'}
 function setWorking(value){
  working=value;
@@ -254,7 +267,7 @@ async function ask(kind){
    }
    if(ticket!==epoch)return;
    locationLabel();
-   if(!settings){activeHelp=null;setWorking(false);showState('API 키가 없습니다. 톱니바퀴에서 API 설정을 저장하세요.');return}
+   if(!settings){activeHelp=null;setWorking(false);showState('API 키가 없습니다. API 설정에서 키를 등록하세요.');return}
  }
  post(q);
  if(general)$('question').value='';
@@ -297,7 +310,7 @@ $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
 const chartModes={
- getMode:()=>$('mode').value,api:()=>apiSettings(),
+ mobileApiOnly,getMode:()=>$('mode').value,api:()=>apiSettings(),
  setMode:mode=>{if($('mode').value!==mode){$('mode').value=mode;changeMode()}}
 };
 async function showLearning(){
@@ -418,7 +431,7 @@ async function applyRoute(){
  if(wanted==='analysis'&&currentView==='analysis'&&memberProfile.course){const {data,error}=await db.rpc('course_insight',{c:memberProfile.course});if(currentView!=='analysis')return;if(error){const p=document.createElement('p');p.textContent=error.message;$('extraContent').append(p);return}chartArea.hidden=false;$('extraContent').append(chartArea);renderInsights(db,lessons,data.attempts,data.mastery,undefined,chartModes)}
  
 }
-const compact=matchMedia('(max-width:759px)');
+
 const mobileMenu=$('mobileMenu'),rail=document.querySelector('.studio-rail');
 const railAnchor=document.createComment('학습 메뉴 위치');rail.before(railAnchor);
 function positionMenu(){

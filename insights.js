@@ -81,7 +81,7 @@ export function renderInsights(db,lessons,attempts,records,start=weekStart(),opt
   for(const [name,value] of [['로컬 Qwen','local'],['규칙기반','rule'],['외부 API','api']])picker.add(new Option(name,value));
   $('insight-mode').before(picker);
  }
- picker.value=phone?'api':options.getMode?.()||picker.value||'local';
+ picker.value=(options.mobileApiOnly?.()||phone)?'api':options.getMode?.()||picker.value||'local';
  picker.disabled=phone;
  const label=()=>picker.value==='api'?'외부 API · '+(options.api?.()?.model||'모델 설정 필요'):picker.value==='local'?'로컬 Qwen · 상황 문서':'규칙기반 · 상황 문서';
  function refresh(){

@@ -31,3 +31,7 @@
  #extra,#dashboard{max-width:100%;box-sizing:border-box;margin-left:0}
  .chart-grid,.course-metrics{grid-template-columns:1fr}
 }
+
+#mobileApiSettings{display:none}
+.mobile-api-only #mobileApiSettings{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid #d6b566;border-radius:8px;background:#fff0c3;color:#453517;font-weight:700}
+.mobile-api-only .model-choice,.mobile-api-only label:has(> #chart-mode),.mobile-api-only #chart-mode{display:none!important}
