@@ -17,10 +17,39 @@ function endpointFor(settings) {
   return url.href;
 }
 
-export function configureApi(userId, changed) {
-  const field = id => document.getElementById(id);
+export function accountApi(db, userId) {
   const slot = 'gap:external-api:' + userId;
-  const read = () => JSON.parse(localStorage.getItem(slot) || 'null');
+  let saved = null;
+  let queue = Promise.resolve();
+  function sync(operation = 'read', settings = null) {
+    const pending = queue.then(async () => {
+      const {data: auth, error: sessionError} = await db.auth.getSession();
+      if (sessionError || auth.session?.user.id !== userId) {
+        saved = null;
+        throw Error('로그인 계정을 확인하세요.');
+      }
+      if (operation === 'read') {
+        const legacy = localStorage.getItem(slot);
+        if (legacy) {
+          settings = JSON.parse(legacy);
+          operation = 'import';
+        }
+      }
+      const {data, error} = await db.rpc('account_api_settings', {operation, settings});
+      if (error) throw Error('계정의 API 설정을 동기화하지 못했습니다.');
+      saved = data;
+      localStorage.removeItem(slot);
+      return saved;
+    });
+    queue = pending.catch(() => {});
+    return pending;
+  }
+  return {read: () => saved, sync};
+}
+
+export async function configureApi(db, userId, changed) {
+  const field = id => document.getElementById(id);
+  const {read, sync} = accountApi(db, userId);
   function setProvider(format, saved) {
     field('apiFormat').value = format;
     field('apiEndpoint').value = saved?.endpoint || formats[format];
@@ -35,8 +64,25 @@ export function configureApi(userId, changed) {
     field('apiKey').placeholder = saved ? '저장됨 · 변경할 때만 입력' : 'API 키';
     field('apiStatus').textContent = '';
   }
+  async function refresh() {
+    try {
+      await sync();
+      if (!field('personal').open) edit();
+      changed();
+    } catch (error) { field('apiStatus').textContent = error.message; }
+  }
   edit();
-  field('personalSettings').addEventListener('click', edit);
+  await refresh();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refresh();
+  });
+  field('personalSettings').addEventListener('click', async () => {
+    edit();
+    const form = field('apiSettings').querySelector('fieldset');
+    form.disabled = true;
+    try { await sync(); edit(); changed(); } catch (error) { field('apiStatus').textContent = error.message; }
+    finally { form.disabled = false; }
+  });
   field('apiFormat').onchange = () => {
     const format = field('apiFormat').value, saved = read();
     setProvider(format, saved?.format === format ? saved : null);
@@ -44,7 +90,7 @@ export function configureApi(userId, changed) {
     field('apiKey').placeholder = saved?.format === format ? '저장됨 · 변경할 때만 입력' : 'API 키';
     field('apiStatus').textContent = '';
   };
-  field('apiSettings').onsubmit = event => {
+  field('apiSettings').onsubmit = async event => {
     event.preventDefault();
     try {
       const saved = read();
@@ -54,12 +100,14 @@ export function configureApi(userId, changed) {
       if (!key || !model) throw Error('모델명과 이 주소에 사용할 API 키를 입력하세요.');
       const settings = {format, endpoint, model, key};
       endpointFor(settings);
-      localStorage.setItem(slot, JSON.stringify(settings));
-      edit(); changed(); field('apiStatus').textContent = '이 브라우저에 저장했습니다.';
+      await sync('save', settings);
+      edit(); changed(); field('apiStatus').textContent = '계정에 저장했습니다.';
     } catch (error) {field('apiStatus').textContent = error.message}
   };
-  field('apiDelete').onclick = () => {
-    localStorage.removeItem(slot); edit(); changed(); field('apiStatus').textContent = '저장된 설정을 삭제했습니다.';
+  field('apiDelete').onclick = async () => {
+    try {
+      await sync('delete'); edit(); changed(); field('apiStatus').textContent = '계정에서 API 설정을 삭제했습니다.';
+    } catch (error) { field('apiStatus').textContent = error.message; }
   };
   field('personal').addEventListener('close', () => {field('apiKey').value = ''});
   return read;

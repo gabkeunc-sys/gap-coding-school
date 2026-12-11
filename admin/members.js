@@ -1,3 +1,4 @@
+import {accountApi} from '../external-api.js?v=accountsync1';
 import {openRounds} from '../exam-rounds.js?v=toolbar3';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
@@ -156,7 +157,9 @@ async function analyze(){
   const [lessons,attempts,records]=await Promise.all([fetch('../lessons.json').then(r=>r.json()),
     allRows(()=>db.from('python_submissions').select('id,lesson,score,created_at').eq('member_id',id).gte('created_at',new Date(start).toISOString()).order('id')),
     allRows(()=>db.from('current_achievements').select('id,metric,item,value').eq('member_id',id).eq('metric','mastery').order('id')),chartLoad]);
-  if(ticket===version)renderInsights(db,lessons,attempts,records,start,{days,scoreTrend:true,api:()=>JSON.parse(localStorage.getItem("gap:external-api:"+currentUser.id)||"null")});
+  const api=accountApi(db,currentUser.id);
+  try { await api.sync(); } catch (error) { $('msg').textContent=error.message; }
+  if(ticket===version)renderInsights(db,lessons,attempts,records,start,{days,scoreTrend:true,api:api.read});
 }
 $('period').onchange=run(analyze);$('back').onclick=list;
 $('directoryLink').onclick=()=>{if(location.hash==='#/members')run(route)()};

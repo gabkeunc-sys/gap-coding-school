@@ -6,7 +6,7 @@ import MarkdownIt from './assets/vendor/markdown-it-15.0.3.js';
 import {db} from './access.js';
 import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './tutor-context.js?v=lectures1';
 import {similarities} from './tutor-search.js?v=codeRag1';
-import {configureApi, requestAnswer} from './external-api.js?v=modelChoice1';
+import {configureApi, requestAnswer} from './external-api.js?v=accountsync1';
 let apiSettings=()=>null;
 import {renderInsights,resetInsights} from './insights.js?v=chartmd7';
 import {cachedModelFiles} from './model-cache.js';
@@ -411,7 +411,7 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?v=entry4');}else{owner=user.id;apiSettings=configureApi(owner,locationLabel);locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ if(!user){location.replace('./?v=entry4');}else{owner=user.id;apiSettings=await configureApi(db,owner,locationLabel);locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
  document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);adminMode=!!admin;
  const {data:profile,error:profileError}=await db.from('school_members').select('course,member_kind').eq('user_id',user.id).single();if(profileError)throw profileError;memberProfile=profile;
