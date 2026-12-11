@@ -55,3 +55,34 @@ body > .studio-rail { bottom: var(--footer-height); }
     height:100%;
   }
 }
+
+@media (min-width:760px) {
+  /* Panels share the flex space left by the actual header and footer. */
+  body #practice:not([hidden]) { grid-template-rows:minmax(0,1fr); }
+  #practice>.brief, #practice>.work,
+  body #practice:not(.help-folded)>#helpDrawer {
+    min-height:0;
+    max-height:none;
+    height:auto;
+    min-width:0;
+  }
+  #practice>.brief, #practice>.work, body #practice:not(.help-folded)>#helpDrawer {
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  #practice .work .bar, #practice .run-actions, #helpDrawer .quick-actions { flex-wrap:wrap; }
+  #practice .work .bar { row-gap:4px; }
+  #helpDrawer #discussion { min-height:min(80px,15vh); }
+  #dashboard .chart-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); }
+  #dashboard .plot { height:clamp(185px,27dvh,300px); }
+  #dashboard>:is(.sidehead,.insight-board,#records), #extra>:is(h1,#extraContent) {
+    max-width:1480px;
+    margin-inline:auto;
+  }
+  #extra .course-content { max-width:100%; }
+}
+@media (min-width:760px) and (max-width:1100px) {
+  #practice>.brief, body #practice:not(.help-folded)>#helpDrawer { padding:12px; }
+  #practice .work .bar { padding:6px 8px; }
+  #practice .console-io { grid-template-columns:minmax(0,1fr); }
+}
