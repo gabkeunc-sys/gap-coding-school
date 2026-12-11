@@ -35,7 +35,17 @@ header.school-header:has(#menuOpen) .gap-brand b{display:block}
  .lesson-tabs button{flex:1;min-height:46px;font-size:16px;border:0;border-radius:8px;background:transparent;color:#50483b}
  .lesson-tabs button[aria-pressed=true]{background:#ffdc65;color:#292016;font-weight:750}
  #practice:not([data-panel=notes])>.brief,#practice:not([data-panel=practice])>.work,body #practice:not([data-panel=ask])>#helpDrawer{display:none!important}
- #practice>.brief{max-height:none;overflow:visible;padding:20px;font-size:17px}
+ body #practice[data-panel=notes]:not([hidden]){
+  display:grid;
+  height:calc(100dvh - var(--top));
+  min-height:0;
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-columns:minmax(0,1fr)
+ }
+ #practice[data-panel=notes]>.brief{
+  min-height:0;max-height:none;overflow-y:auto;overscroll-behavior-y:contain;
+  padding:20px 20px max(20px,var(--safe-bottom));font-size:17px
+ }
  #practice>.brief select,#practice input,#practice textarea{font-size:16px}
  #practice .work:not([hidden]){height:calc(100dvh - var(--top) - 59px);min-height:440px}
  #practice .work .run-actions button,#helpDrawer .quick-actions button{height:44px;min-width:0;font-size:15px;padding:0 10px}
