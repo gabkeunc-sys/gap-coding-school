@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 const dist='dist';
+fs.rmSync(dist,{recursive:true,force:true});
 fs.mkdirSync(dist,{recursive:true});
+fs.writeFileSync(dist+'/_redirects','# GAP CODING serves directly from Netlify.\n');
 for(const f of fs.readdirSync('.')) if(/\.(html|js|css)$/.test(f)||f==='lessons.json') fs.copyFileSync(f,dist+'/'+f);
 for(const dir of ['assets','admin']) fs.cpSync(dir,dist+'/'+dir,{recursive:true});
 fs.copyFileSync('server/client.js',dist+'/netlify-client.js');
