@@ -1,0 +1,26 @@
+/* Keep the header outside the scrollport on every full-page screen. */
+html { overflow: hidden; }
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  overflow: clip;
+}
+body > .school-header { flex: none; }
+body > :is(#practice,#dashboard,#extra,#panel,#entry):not([hidden]) {
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+body > #entry { align-items: safe center; }
+body > dialog[open] { overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width:759px) {
+  body #practice > .lesson-tabs { top: 0; }
+  body > #entry { align-items: start; }
+}

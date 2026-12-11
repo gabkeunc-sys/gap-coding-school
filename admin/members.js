@@ -74,7 +74,7 @@ function memberRow(member){
   identity.append(name,element('small',member.username));
   const role=element('span',roleNames[member.role],'member-role');
   const course=element('span',member.course||'미배정','member-course');
-  const stats=button('성적 분석',()=>{focusRow=stats;focusScroll=window.scrollY;person=member;return analyze()});
+  const stats=button('성적 분석',()=>{focusRow=stats;focusScroll=$('panel').scrollTop;person=member;return analyze()});
   stats.className='stats-link';
   stats.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 3v14h14M7 13V9m4 4V5m4 8v-3"/></svg>');
   const menu=element('details','','member-more'),summary=element('summary','⋯');
@@ -146,13 +146,13 @@ function loadCharts(){
 }
 function list(){
   version++;resetInsights();$('msg').textContent='';$('analysis').hidden=true;$('directory').hidden=false;$('adminPlace').textContent='회원관리';
-  focusRow?.focus({preventScroll:true});window.scrollTo(0,focusScroll);
+  focusRow?.focus({preventScroll:true});$('panel').scrollTo(0,focusScroll);
 }
 async function analyze(){
   const ticket=++version, id=person.id, days=Number($('period').value);
   const start=weekStart()-(days-7)*86400000;
   $('directory').hidden=true;$('analysis').hidden=false;$('adminPlace').textContent='성적 분석';$('person').textContent=(person.display_name||person.username)+' · 성적 분석';
-  resetInsights();window.scrollTo(0,0);
+  resetInsights();$('panel').scrollTo(0,0);
   loadCharts();
   const [lessons,attempts,records]=await Promise.all([fetch('../lessons.json').then(r=>r.json()),
     allRows(()=>db.from('python_submissions').select('id,lesson,score,created_at').eq('member_id',id).gte('created_at',new Date(start).toISOString()).order('id')),
@@ -202,7 +202,7 @@ async function route(){
   if(directory){list();await refresh();return}
   const ticket=++version;
   resetInsights();$('msg').textContent='';$('directory').hidden=$('analysis').hidden=true;
-  window.scrollTo(0,0);
+  $('panel').scrollTo(0,0);
   if(questions){
     $('adminPlace').textContent='시험 출제';
     const {data,error}=await db.rpc('member_directory',{page_no:1});
@@ -217,7 +217,7 @@ async function route(){
     return;
   }
   $('adminPlace').textContent='회원 현황';$('overviewStatus').textContent='회원 현황을 불러오는 중입니다.';
-  $('overviewData').hidden=true;window.scrollTo(0,0);
+  $('overviewData').hidden=true;$('panel').scrollTo(0,0);
   try{
     const members=await allRows(()=>db.from('school_members').select('user_id,course,joined_at').order('user_id'));
     if(ticket!==version)return;

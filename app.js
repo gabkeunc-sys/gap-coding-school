@@ -307,7 +307,7 @@ function toggle(closed){if(!closed){$('expand').classList.remove('unread');$('ex
 $('collapse').onclick=()=>toggle(true);$('expand').onclick=()=>toggle(false);
 $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.auth.signOut();if(error){note(error.message);return}location.replace('./?v=entry4')};
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
-function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');window.scrollTo(0,0)}
+function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');$('dashboard').scrollTop=0}
 const chartModes={
  mobileApiOnly,getMode:()=>$('mode').value,api:()=>apiSettings(),
  setMode:mode=>{if($('mode').value!==mode){$('mode').value=mode;changeMode()}}
@@ -315,7 +315,7 @@ const chartModes={
 async function showLearning(){
  const version=++learningVersion;resetInsights();
  const list=$('records'), panel=$('dashboard');
- list.replaceChildren();panel.hidden=false;document.body.classList.add('learning-view');window.scrollTo(0,0);
+ list.replaceChildren();panel.hidden=false;document.body.classList.add('learning-view');$('dashboard').scrollTop=0;
  function add(tag,value,parent=list){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
  function practiceButton(id,label){const b=add('button',label);b.onclick=()=>{if(busy)return;persist();select(id);go('practice')}}
  if(!user){add('p','회원가입 후 내 점수와 진도를 확인할 수 있습니다.');practiceButton(lesson.id,'실습 계속하기');return}
@@ -406,6 +406,7 @@ async function applyRoute(){
  const chartArea=document.querySelector('.insight-board');if(chartArea.parentElement!==$('dashboard'))$('dashboard').insertBefore(chartArea,$('records'));
  $('practice').dataset.panel=wanted;
  for(const tab of document.querySelectorAll('[data-panel].lesson-tab'))tab.setAttribute('aria-pressed',String(tab.dataset.panel===wanted));
+ if(currentView!==wanted){$('extra').scrollTop=0;$('practice').scrollTop=0}
  currentView=wanted;if(!work||!wasWork)closeLearning();
  const learning=['grades','dashboard'].includes(wanted);
  $('extra').hidden=learning||work;$('practice').hidden=!work;
