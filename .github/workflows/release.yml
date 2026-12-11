@@ -1,38 +1,18 @@
-name: Netlify production release
+name: Verify Netlify release
 on:
   push:
     tags: ['v*']
 permissions:
   contents: read
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
-    environment: production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Prepare verified web files
-        env:
-          SB_URL: ${{ vars.SUPABASE_URL }}
-          SB_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-        run: |
-          node --check app.js
-          node --check ai-worker.js
-          mkdir -p dist/admin
-          cp *.html *.css *.js lessons.json dist/
-          cp -r assets dist/
-          cp admin/*.html admin/*.js admin/*.css dist/admin/
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          const {SB_URL:url,SB_KEY:key}=process.env;
-          if(!url?.startsWith('https://') || url.includes('mifklkxasqwzfydppemz') || !key?.startsWith('sb_publishable_')) throw Error('운영용 Supabase 설정이 필요합니다.');
-          fs.writeFileSync('dist/config.js','export const config = '+JSON.stringify({url,key,model:'onnx-community/Qwen2.5-Coder-0.5B-Instruct'})+';');
-          JS
-      - name: Deploy release
-        env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
-        run: npx --yes netlify-cli@23.11.0 deploy --no-build --prod --dir=dist
-
+      - run: npm ci --ignore-scripts
+      - run: node scripts/netlify-build.mjs
+      - run: node --check netlify/functions/school.mjs
+      - run: git diff --exit-code -- netlify/database/migrations
