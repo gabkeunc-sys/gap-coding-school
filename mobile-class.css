@@ -1,13 +1,25 @@
 .mobile-only,#mobileMenu:not([open]){display:none!important}
 @media(max-width:759px){
- :root{--rail:0px;--top:60px}
+ :root{
+  --rail:0px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:max(16px,env(safe-area-inset-bottom,0px));
+  --side:max(12px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --top:calc(var(--safe-top) + 54px)
+ }
+ @media(orientation:portrait){:root{--safe-top:max(46px,env(safe-area-inset-top,0px))}}
  body:not(.entry) .mobile-only{display:inline-flex!important}
- header.school-header{padding:0 8px;gap:5px}
+ header.school-header:has(#menuOpen){padding:var(--safe-top) var(--side) 0;gap:4px}
+ .school-header .header-account>#homeDash{flex-shrink:0;width:44px;height:44px}
+ .school-header .profile-switch summary{min-height:44px}
+ .school-header .gap-brand b{display:none}
+ #personal{box-sizing:border-box;max-width:calc(100vw - 24px);max-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));overflow:auto}
+ #personal :is(input,select,fieldset){min-width:0;max-width:100%;box-sizing:border-box}
  .school-header #menuOpen{align-items:center;font-size:16px;font-weight:700;min-height:44px;padding:0 8px;border:0;background:transparent}
  .school-header .gap-brand img{width:32px;height:32px;margin:0 4px}
  .school-header .gap-brand b{font-size:17px}.school-header #place,.school-header #homeDash{display:none}
  .school-header .header-account{gap:3px}.school-header .gear-button{min-width:44px;height:44px}
- #mobileMenu[open]{position:fixed;inset:0 auto 0 0;margin:0;width:min(80vw,310px);height:100dvh;max-height:100dvh;max-width:90vw;box-sizing:border-box;border:0;padding:18px;background:#fffaf1;color:#272117}
+ #mobileMenu[open]{position:fixed;inset:0 auto 0 0;margin:0;width:min(80vw,310px);height:100dvh;max-height:100dvh;max-width:90vw;box-sizing:border-box;border:0;padding:calc(var(--safe-top) + 8px) var(--side) var(--safe-bottom);overflow-y:auto;background:#fffaf1;color:#272117}
  #mobileMenu::backdrop{background:#211b1399}
  #mobileMenu header{position:static;display:flex;align-items:center;justify-content:space-between;background:transparent;padding:0 0 12px;border-bottom:1px solid #ddd2bc}
  #mobileMenu header strong{font-size:22px}#menuClose{min-height:44px;padding:0 14px}
@@ -25,7 +37,11 @@
  #practice .work:not([hidden]){height:calc(100dvh - var(--top) - 59px);min-height:440px}
  #practice .work .run-actions button,#helpDrawer .quick-actions button{height:44px;min-width:0;font-size:15px;padding:0 10px}
  #practice .work .bar{gap:4px;padding:6px}.work .run-actions{gap:2px}
- body #practice[data-panel=ask]:not(.help-folded)>#helpDrawer{height:calc(100dvh - var(--top) - 59px);min-height:390px;padding:14px;font-size:17px}
+ body #practice[data-panel=ask]:not(.help-folded)>#helpDrawer{height:calc(100dvh - var(--top) - 59px);min-height:320px;padding:12px var(--side) var(--safe-bottom);font-size:17px}
+ #helpDrawer #chat{grid-template-columns:minmax(0,1fr)}
+ #helpDrawer .tutor-answer>div{min-width:0}
+ #practice .work .bar,.work .run-actions{flex-wrap:wrap}
+ #practice .lesson-tabs button{min-width:0;white-space:nowrap}
  #helpDrawer #collapse,#practice #expand{display:none!important}
  #helpDrawer #state{white-space:normal;overflow-wrap:anywhere}
  #extra,#dashboard{max-width:100%;box-sizing:border-box;margin-left:0}
