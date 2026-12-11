@@ -316,7 +316,8 @@ async function showLearning(){
  const version=++learningVersion;resetInsights();
  const list=$('records'), panel=$('dashboard');
  list.replaceChildren();panel.hidden=false;document.body.classList.add('learning-view');$('dashboard').scrollTop=0;
- function add(tag,value,parent=list){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+ let recordGroup=list;
+ function add(tag,value,parent=recordGroup){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
  function practiceButton(id,label){const b=add('button',label);b.onclick=()=>{if(busy)return;persist();select(id);go('practice')}}
  if(!user){add('p','회원가입 후 내 점수와 진도를 확인할 수 있습니다.');practiceButton(lesson.id,'실습 계속하기');return}
  const loading=add('p','학습 기록을 불러오는 중…');
@@ -353,7 +354,7 @@ async function showLearning(){
  practiceButton(lesson.id,'이어서 풀기 · '+lesson.title);
  const next=find('recommendation','python');
  if(next){add('h3','다음 추천 문제');if(lessons.some(l=>l.id===next))practiceButton(next,name(next));else add('p',String(next))}
- const gradesMode=currentView==='grades';if(gradesMode){list.replaceChildren();const examGrades=add('div','');coursePage(examGrades,{db,course:memberProfile.course,lessons,view:'grades'})}
+ const gradesMode=currentView==='grades';if(gradesMode){list.replaceChildren();const examGrades=add('section','',list);examGrades.className='grade-exams';recordGroup=add('section','',list);recordGroup.className='grade-practice';coursePage(examGrades,{db,course:memberProfile.course,lessons,view:'grades'})}
  add('h2','학습이해도');
  for(const [i,chapter] of chapters.entries()){
   const ids=exampleIds(chapter),values=measured(ids);
@@ -446,7 +447,7 @@ function positionMenu(){
  else{if(mobileMenu.open)mobileMenu.close();railAnchor.after(rail)}
 }
 positionMenu();compact.addEventListener('change',positionMenu);
-$('menuOpen').onclick=()=>{mobileMenu.append(rail);mobileMenu.showModal();$('menuOpen').setAttribute('aria-expanded','true')};
+$('menuOpen').onclick=()=>{if(!compact.matches)return;mobileMenu.append(rail);mobileMenu.showModal();$('menuOpen').setAttribute('aria-expanded','true')};
 $('menuClose').onclick=()=>mobileMenu.close();
 mobileMenu.onclose=()=>{positionMenu();$('menuOpen').setAttribute('aria-expanded','false')};
 mobileMenu.onclick=e=>{if(e.target===mobileMenu && e.clientX>=mobileMenu.getBoundingClientRect().right)mobileMenu.close()};
