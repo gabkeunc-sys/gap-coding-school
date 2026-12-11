@@ -25,17 +25,22 @@ body > dialog[open] { overflow-y: auto; overscroll-behavior: contain; }
   body > #entry { align-items: start; }
 }
 
+:root { --footer-height: calc(52px + env(safe-area-inset-bottom, 0px)); }
 .site-footer {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: var(--footer-height);
   flex: none;
   margin: auto 0 0;
-  padding: 5px 12px max(5px, env(safe-area-inset-bottom));
-  border-top: 1px solid #ded6c6;
-  background: #fffaf1;
-  color: #61594e;
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #bc992c;
+  background: #ffd43c;
+  color: #302617;
   text-align: center;
-  font: 13px/18px system-ui,sans-serif;
+  font: 14px/20px system-ui,sans-serif;
 }
-body > .studio-rail { bottom: calc(24px + max(5px,env(safe-area-inset-bottom))); }
+body > .studio-rail { bottom: var(--footer-height); }
 @media (max-width:759px) {
   body #practice[data-panel=ask]:not([hidden]), body #practice[data-panel=practice]:not([hidden]) {
     display:grid;
