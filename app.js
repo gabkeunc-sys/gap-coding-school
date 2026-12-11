@@ -438,9 +438,9 @@ function positionMenu(){
  else{if(mobileMenu.open)mobileMenu.close();railAnchor.after(rail)}
 }
 positionMenu();compact.addEventListener('change',positionMenu);
-$('menuOpen').onclick=()=>{mobileMenu.showModal();$('menuOpen').setAttribute('aria-expanded','true')};
+$('menuOpen').onclick=()=>{mobileMenu.append(rail);mobileMenu.showModal();$('menuOpen').setAttribute('aria-expanded','true')};
 $('menuClose').onclick=()=>mobileMenu.close();
-mobileMenu.onclose=()=>$('menuOpen').setAttribute('aria-expanded','false');
+mobileMenu.onclose=()=>{positionMenu();$('menuOpen').setAttribute('aria-expanded','false')};
 mobileMenu.onclick=e=>{if(e.target===mobileMenu && e.clientX>=mobileMenu.getBoundingClientRect().right)mobileMenu.close()};
 rail.addEventListener('click',e=>{if(mobileMenu.open && e.target.closest('[data-route]'))mobileMenu.close()});
 for(const tab of document.querySelectorAll('.lesson-tabs button')){
