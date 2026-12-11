@@ -359,7 +359,9 @@ async function showLearning(){
   const ids=exampleIds(chapter),values=measured(ids);
   add('p',(i+1)+'장 · '+chapter.title+' · '+(values.length?mean(values)+'%':'미측정')+' · 예시 제출 '+values.length+'/'+ids.length+'개');
  }
- add('h3','실습별 제출 기록');const table=add('table',''),head=add('tr','',table);
+ add('h3','실습별 제출 기록');const scroll=add('div','');scroll.className='table-scroll';scroll.tabIndex=0;
+ scroll.setAttribute('role','region');scroll.setAttribute('aria-label','실습별 제출 기록');
+ const table=add('table','',scroll),head=add('tr','',table);
  for(const t of ['문제','현재 점수','최고점','제출'])add('th',t,head);
  for(const l of lessons){const history=attempts.filter(x=>x.lesson===l.id);const row=add('tr','',table);
  const b=add('button',l.title,add('td','',row));b.onclick=()=>{if(busy)return;persist();select(l.id);go('practice')};

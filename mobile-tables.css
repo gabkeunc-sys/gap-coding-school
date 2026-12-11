@@ -1,0 +1,46 @@
+@media (max-width:759px) {
+  .table-scroll, :is(.tutor-markdown,.chart-markdown) table {
+    max-width:100%;
+    overflow-x:auto;
+    overscroll-behavior-x:contain;
+  }
+  :is(#records,#caseDetails,#loginHistory,.tutor-markdown,.chart-markdown) table {
+    font-size:clamp(.875rem,3.5vw,.9375rem);
+    line-height:1.5;
+    font-variant-numeric:tabular-nums;
+  }
+  :is(#records,#caseDetails,#loginHistory,.tutor-markdown,.chart-markdown) :is(td,th) {
+    padding:.4em .45em;
+    vertical-align:top;
+    word-break:keep-all;
+  }
+  :is(#records,#caseDetails,#loginHistory) th,
+  #records td:not(:first-child), #caseDetails td:last-child, #loginHistory td:last-child {
+    white-space:nowrap;
+  }
+  #records td:first-child button {
+    margin:0;
+    max-width:100%;
+    padding:.35em .45em;
+    font:inherit;
+    text-align:start;
+    white-space:normal;
+    word-break:keep-all;
+    overflow-wrap:anywhere;
+  }
+  #records td:first-child {min-width:7em}
+  #caseDetails table {table-layout:auto}
+  #caseDetails td:not(:last-child) {
+    white-space:pre;
+    overflow-wrap:normal;
+    font-family:ui-monospace,monospace;
+  }
+  #loginHistory {padding:12px}
+  #loginHistory td:first-child {min-width:4em;overflow-wrap:anywhere}
+  :is(.tutor-markdown,.chart-markdown) table {display:block}
+  :is(.tutor-markdown,.chart-markdown) :is(td,th) {
+    min-width:4em;
+    white-space:normal;
+    overflow-wrap:normal;
+  }
+}
