@@ -86,3 +86,17 @@ body > .studio-rail { bottom: var(--footer-height); }
   #practice .work .bar { padding:6px 8px; }
   #practice .console-io { grid-template-columns:minmax(0,1fr); }
 }
+
+.school-header .header-account {min-width:0}
+.school-header .header-account>.account-identity:not([hidden]) {display:grid;min-width:0;line-height:1.25}
+.school-header .account-identity .account-name {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.school-header .header-account>button.sign-out {
+  flex:none;white-space:nowrap;min-height:38px;padding:0 10px;border:1px solid #ab8626;
+  border-radius:7px;background:transparent;color:#352911;font:650 14px/1.2 system-ui,sans-serif;cursor:pointer
+}
+.school-header .header-account>button.sign-out:hover {background:#ffe581}
+@media (max-width:759px) {
+  .school-header .header-account>button.sign-out {min-height:44px;padding:0 7px}
+  .school-header:has(#adminPlace) .school-section {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .school-header:has(#adminPlace) .gap-brand b {display:none}
+}
