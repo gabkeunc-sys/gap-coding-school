@@ -6,8 +6,9 @@ import MarkdownIt from './assets/vendor/markdown-it-15.0.3.js';
 import {db} from './access.js';
 import {notesFor, runEvidence, localExplanation, arithmeticExplanation} from './tutor-context.js?v=lectures1';
 import {similarities} from './tutor-search.js?v=codeRag1';
-import {configureApi, requestAnswer} from './external-api.js?v=accountsync1';
+import {configureApi, requestAnswer} from './external-api.js?v=mobileDrawer1';
 let apiSettings=()=>null;
+let syncApiSettings=async()=>{throw Error('로그인 정보를 불러오는 중입니다. 잠시 후 다시 시도하세요.')};
 import {renderInsights,resetInsights} from './insights.js?v=chartmd7';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=metrics5';
@@ -218,8 +219,9 @@ function displayHelp(help, answer) {
    link.onclick=()=>{
      const chapter=chapters.find(ch=>ch.id===note.chapterId);
      if(!chapter)return;
+     if(compact.matches)go('notes');
      showChapter(chapter.id);
-     document.getElementById('note-'+note.id)?.scrollIntoView({block:'start'});
+     requestAnimationFrame(()=>document.getElementById('note-'+note.id)?.scrollIntoView({block:'start'}));
    };
    content.append(link);
  }
@@ -236,15 +238,25 @@ async function ask(kind){
  if(working || (general && mode!=='api') || (!general && !Object.hasOwn(actions,kind)))return;
  const q=general?$('question').value.trim():actions[kind];
  if(!q)return;
- const settings=mode==='api'?apiSettings():null;
- if(mode==='api'&&!settings){$('personalSettings').click();$('apiStatus').textContent='질문에 사용할 API를 설정하세요.';return}
  const ticket=epoch, current=lesson, snapshot=draft();
  const source=corpus.find(item=>item.id===current.id && item.chapterId===chapterForLesson()?.id) || corpus.find(item=>item.id===current.id);
  if(!general&&!source){showState('이 실습에 연결된 강의노트가 없습니다.');return}
  const evidence=general?'':runEvidence(current,snapshot,lastRun);
  const passages=general?[]:(kind==='hint'?[source.hint,source.body]:[source.body,source.hint]).filter(Boolean);
  const help={q,kind,code:snapshot.code,stdin:snapshot.stdin,notes:general?[]:[source],passages,evidence};
- activeHelp=help;setWorking(true);post(q);
+ activeHelp=help;setWorking(true);
+ let settings;
+ if(mode==='api'){
+   showState('계정 API 설정 확인 중');
+   try{settings=await syncApiSettings()}catch(error){
+     if(ticket===epoch){activeHelp=null;setWorking(false);showState(error.message)}
+     return;
+   }
+   if(ticket!==epoch)return;
+   locationLabel();
+   if(!settings){activeHelp=null;setWorking(false);showState('API 키가 없습니다. 톱니바퀴에서 API 설정을 저장하세요.');return}
+ }
+ post(q);
  if(general)$('question').value='';
  else{assisted=true;localStorage.setItem(key('hint'),'1')}
  if(mode==='rule'){
@@ -378,6 +390,8 @@ async function applyRoute(){
  const workspaceViews=['notes','practice','ask'];
  const work=workspaceViews.includes(wanted),wasWork=workspaceViews.includes(currentView);
  const chartArea=document.querySelector('.insight-board');if(chartArea.parentElement!==$('dashboard'))$('dashboard').insertBefore(chartArea,$('records'));
+ $('practice').dataset.panel=wanted;
+ for(const tab of document.querySelectorAll('[data-panel].lesson-tab'))tab.setAttribute('aria-pressed',String(tab.dataset.panel===wanted));
  currentView=wanted;if(!work||!wasWork)closeLearning();
  const learning=['grades','dashboard'].includes(wanted);
  $('extra').hidden=learning||work;$('practice').hidden=!work;
@@ -395,7 +409,7 @@ async function applyRoute(){
      if(matchMedia('(max-width:759px)').matches)$('chapterSelect').scrollIntoView({block:'nearest'});
    }
    if(!wasWork)toggle(false);
-   if(wanted!=='notes' && (wasWork||wanted==='ask'))focusPanel(wanted);
+   if(!compact.matches && wanted!=='notes' && (wasWork||wanted==='ask'))focusPanel(wanted);
    return;
  }
  if(learning){$('dashboard').querySelector('h2').textContent=wanted==='grades'?'내 성적':'내 대시보드';$('dashboard').querySelector('.insight-board').hidden=wanted==='grades';await showLearning();return}
@@ -404,6 +418,24 @@ async function applyRoute(){
  if(wanted==='analysis'&&currentView==='analysis'&&memberProfile.course){const {data,error}=await db.rpc('course_insight',{c:memberProfile.course});if(currentView!=='analysis')return;if(error){const p=document.createElement('p');p.textContent=error.message;$('extraContent').append(p);return}chartArea.hidden=false;$('extraContent').append(chartArea);renderInsights(db,lessons,data.attempts,data.mastery,undefined,chartModes)}
  
 }
+const compact=matchMedia('(max-width:759px)');
+const mobileMenu=$('mobileMenu'),rail=document.querySelector('.studio-rail');
+const railAnchor=document.createComment('학습 메뉴 위치');rail.before(railAnchor);
+function positionMenu(){
+ if(compact.matches)mobileMenu.append(rail);
+ else{if(mobileMenu.open)mobileMenu.close();railAnchor.after(rail)}
+}
+positionMenu();compact.addEventListener('change',positionMenu);
+$('menuOpen').onclick=()=>{mobileMenu.showModal();$('menuOpen').setAttribute('aria-expanded','true')};
+$('menuClose').onclick=()=>mobileMenu.close();
+mobileMenu.onclose=()=>$('menuOpen').setAttribute('aria-expanded','false');
+mobileMenu.onclick=e=>{if(e.target===mobileMenu && e.clientX>=mobileMenu.getBoundingClientRect().right)mobileMenu.close()};
+rail.addEventListener('click',e=>{if(mobileMenu.open && e.target.closest('[data-route]'))mobileMenu.close()});
+for(const tab of document.querySelectorAll('.lesson-tabs button')){
+ tab.classList.add('lesson-tab');
+ tab.onclick=()=>go(tab.dataset.panel);
+}
+$('mobileExplain').onclick=()=>{toggle(false);go('ask');ask('explain')};
 for(const b of document.querySelectorAll('[data-route]'))b.onclick=()=>{go(b.dataset.route==='exams'&&memberProfile.member_kind==='professor'&&!adminMode?'manage-exams':b.dataset.route)};
 window.addEventListener('hashchange',applyRoute);
 $('homeDash').onclick=()=>go('dashboard');
@@ -411,7 +443,7 @@ await select(localStorage.getItem('gap:last:guest'));changeMode();
 try{const {data}=await db.auth.getSession();const identity=data.session?.user;authReady=true;
  if(identity){const member=await db.rpc('is_joined_member');if(member.error)throw member.error;if(member.data&&identity.email?.endsWith('@accounts.gapcoding.invalid'))user=identity;else await db.auth.signOut()}
 
- if(!user){location.replace('./?v=entry4');}else{owner=user.id;apiSettings=await configureApi(db,owner,locationLabel);locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
+ if(!user){location.replace('./?v=entry4');}else{owner=user.id;({read:apiSettings,sync:syncApiSettings}=await configureApi(db,owner,locationLabel));locationLabel();const {data:admin,error:roleError}=await db.from('school_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(roleError)throw roleError;await showIdentity(db,user,Boolean(admin));$('admin').hidden=!admin;
  document.body.classList.remove('entry');
  let id=localStorage.getItem('gap:last:'+owner);if(!id){const {data}=await db.from('python_drafts').select('lesson').eq('member_id',owner).order('updated_at',{ascending:false}).limit(1);id=data?.[0]?.lesson}await select(id);adminMode=!!admin;
  const {data:profile,error:profileError}=await db.from('school_members').select('course,member_kind').eq('user_id',user.id).single();if(profileError)throw profileError;memberProfile=profile;

@@ -110,7 +110,7 @@ export async function configureApi(db, userId, changed) {
     } catch (error) { field('apiStatus').textContent = error.message; }
   };
   field('personal').addEventListener('close', () => {field('apiKey').value = ''});
-  return read;
+  return {read, sync};
 }
 
 export async function requestAnswer(settings, prompt) {

@@ -1,0 +1,33 @@
+.mobile-only,#mobileMenu:not([open]){display:none!important}
+@media(max-width:759px){
+ :root{--rail:0px;--top:60px}
+ body:not(.entry) .mobile-only{display:inline-flex!important}
+ header.school-header{padding:0 8px;gap:5px}
+ .school-header #menuOpen{align-items:center;font-size:16px;font-weight:700;min-height:44px;padding:0 8px;border:0;background:transparent}
+ .school-header .gap-brand img{width:32px;height:32px;margin:0 4px}
+ .school-header .gap-brand b{font-size:17px}.school-header #place,.school-header #homeDash{display:none}
+ .school-header .header-account{gap:3px}.school-header .gear-button{min-width:44px;height:44px}
+ #mobileMenu[open]{position:fixed;inset:0 auto 0 0;margin:0;width:min(80vw,310px);height:100dvh;max-height:100dvh;max-width:90vw;box-sizing:border-box;border:0;padding:18px;background:#fffaf1;color:#272117}
+ #mobileMenu::backdrop{background:#211b1399}
+ #mobileMenu header{position:static;display:flex;align-items:center;justify-content:space-between;background:transparent;padding:0 0 12px;border-bottom:1px solid #ddd2bc}
+ #mobileMenu header strong{font-size:22px}#menuClose{min-height:44px;padding:0 14px}
+ #mobileMenu .studio-rail{position:static;width:100%;display:flex;gap:5px;align-items:stretch;padding:14px 0;border:0;background:transparent;overflow:visible}
+ #mobileMenu .rail-link{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:0 14px;height:54px}
+ #mobileMenu .rail-tip{position:static;display:block;visibility:visible;transform:none;background:transparent;color:inherit;padding:0;font-size:18px;font-weight:650}
+ body>.studio-rail{display:none}
+ body #practice:not([hidden]){display:block;margin:0;width:100%;min-height:calc(100dvh - var(--top))}
+ body #practice>.lesson-tabs{display:flex!important;position:sticky;top:var(--top);z-index:5;width:100%;box-sizing:border-box;padding:6px 10px;gap:5px;background:#fffaf1;border-bottom:1px solid #e1d6bf}
+ .lesson-tabs button{flex:1;min-height:46px;font-size:16px;border:0;border-radius:8px;background:transparent;color:#50483b}
+ .lesson-tabs button[aria-pressed=true]{background:#ffdc65;color:#292016;font-weight:750}
+ #practice:not([data-panel=notes])>.brief,#practice:not([data-panel=practice])>.work,body #practice:not([data-panel=ask])>#helpDrawer{display:none!important}
+ #practice>.brief{max-height:none;overflow:visible;padding:20px;font-size:17px}
+ #practice>.brief select,#practice input,#practice textarea{font-size:16px}
+ #practice .work:not([hidden]){height:calc(100dvh - var(--top) - 59px);min-height:440px}
+ #practice .work .run-actions button,#helpDrawer .quick-actions button{height:44px;min-width:0;font-size:15px;padding:0 10px}
+ #practice .work .bar{gap:4px;padding:6px}.work .run-actions{gap:2px}
+ body #practice[data-panel=ask]:not(.help-folded)>#helpDrawer{height:calc(100dvh - var(--top) - 59px);min-height:390px;padding:14px;font-size:17px}
+ #helpDrawer #collapse,#practice #expand{display:none!important}
+ #helpDrawer #state{white-space:normal;overflow-wrap:anywhere}
+ #extra,#dashboard{max-width:100%;box-sizing:border-box;margin-left:0}
+ .chart-grid,.course-metrics{grid-template-columns:1fr}
+}
