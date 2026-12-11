@@ -91,7 +91,7 @@ export function renderInsights(db,lessons,attempts,records,start=weekStart(),opt
  }
  picker.onchange=()=>{revision++;worker?.terminate();worker=null;options.setMode?.(picker.value);refresh()};
  refresh();
- $('explainCharts').onclick=()=>explain(picker.value,options.api?.(),label());
+ $('explainCharts').onclick=()=>explain(picker.value,options.syncApi||options.api,label());
 }
 async function generateLocal(prompt,device,ticket){
  return new Promise((resolve,reject)=>{
@@ -107,16 +107,20 @@ async function generateLocal(prompt,device,ticket){
   w.postMessage({prepare:true,device});
  });
 }
-async function explain(mode,settings,label){
+async function explain(mode,loadSettings,label){
  const ticket=revision,button=$('explainCharts'),out=$('explainText');
  button.disabled=true;out.textContent='';$('insight-mode').textContent=label;
+ try{
  const {facts,documents}=chartContext(aggregates);
  const instruction="차트 집계값을 근거로 한국어 Markdown 해설을 작성하세요. '학습 현황', '결과 해석', '다음 실습' 세 소제목(###)을 사용하세요. 학습 현황에서는 조회 기간의 제출 분포와 전체 기간 지표를 구분하고 단위를 붙이세요. 전체기간비교 배열의 첫 값은 학습이해도(%), 둘째 값은 학업성취도(점)입니다. 미측정(null)은 0점으로 해석하지 마세요. 결과 해석에서는 측정된 문제나 개념을 구체적으로 비교하고 각 수치가 학습에서 어떤 의미인지 설명하세요. 단일 관측으로 추세나 원인을 단정하거나 평균 점수로 오답률을 추정하지 마세요. 다음 실습에서는 근거가 있는 복습 대상, 실행할 행동, 개선 여부를 확인할 방법을 순서대로 제시하세요. 자료가 부족한 항목은 확인 가능한 범위만 설명하세요. 답변 전체를 코드 블록으로 감싸지 마세요.";
  const chart='차트 집계값\n'+JSON.stringify(aggregates);
- try{
   let answer;
   if(mode==='api'){
+   $('explainStatus').textContent='계정 API 설정 확인 중';
+   const settings=await loadSettings?.();
+   if(ticket!==revision)return;
    if(!settings)throw Error('개인 설정에서 외부 API 모델과 키를 저장하세요.');
+   label='외부 API · '+settings.model; $('insight-mode').textContent=label;
    $('explainStatus').textContent=settings.model+' · 생성 중';
    answer=await requestAnswer(settings,instruction+'\n'+chart);
   }else if(mode==='rule'){

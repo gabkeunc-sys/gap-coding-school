@@ -24,3 +24,24 @@ body > dialog[open] { overflow-y: auto; overscroll-behavior: contain; }
   body #practice > .lesson-tabs { top: 0; }
   body > #entry { align-items: start; }
 }
+
+.site-footer {
+  flex: none;
+  margin: auto 0 0;
+  padding: 5px 12px max(5px, env(safe-area-inset-bottom));
+  border-top: 1px solid #ded6c6;
+  background: #fffaf1;
+  color: #61594e;
+  text-align: center;
+  font: 13px/18px system-ui,sans-serif;
+}
+body > .studio-rail { bottom: calc(24px + max(5px,env(safe-area-inset-bottom))); }
+@media (max-width:759px) {
+  body #practice[data-panel=ask]:not([hidden]), body #practice[data-panel=practice]:not([hidden]) {
+    display:grid;
+    grid-template: auto minmax(0,1fr) / minmax(0,1fr);
+  }
+  body #practice[data-panel=ask]:not(.help-folded)>#helpDrawer, body #practice[data-panel=practice]>.work:not([hidden]) {
+    height:100%;
+  }
+}

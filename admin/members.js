@@ -3,7 +3,7 @@ import {openRounds} from '../exam-rounds.js?v=toolbar3';
 import {openLectures} from './lectures.js?v=preview1';
 import {db,isAdmin} from '../access.js';
 import {showIdentity} from '../identity.js';
-import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=chartmd7';
+import {renderInsights, resetInsights, allRows, weekStart} from '../insights.js?v=chartFooter1';
 
 const $=id=>document.getElementById(id);
 let page=1, focusRow, focusScroll=0, person, action, version=0, chartLoad, currentUser;
@@ -159,7 +159,7 @@ async function analyze(){
     allRows(()=>db.from('current_achievements').select('id,metric,item,value').eq('member_id',id).eq('metric','mastery').order('id')),chartLoad]);
   const api=accountApi(db,currentUser.id);
   try { await api.sync(); } catch (error) { $('msg').textContent=error.message; }
-  if(ticket===version)renderInsights(db,lessons,attempts,records,start,{days,scoreTrend:true,api:api.read});
+  if(ticket===version)renderInsights(db,lessons,attempts,records,start,{days,scoreTrend:true,api:api.read,syncApi:api.sync});
 }
 $('period').onchange=run(analyze);$('back').onclick=list;
 $('directoryLink').onclick=()=>{if(location.hash==='#/members')run(route)()};

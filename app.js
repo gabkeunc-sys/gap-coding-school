@@ -9,7 +9,7 @@ import {similarities} from './tutor-search.js?v=codeRag1';
 import {configureApi, requestAnswer} from './external-api.js?v=mobileDrawer1';
 let apiSettings=()=>null;
 let syncApiSettings=async()=>{throw Error('로그인 정보를 불러오는 중입니다. 잠시 후 다시 시도하세요.')};
-import {renderInsights,resetInsights} from './insights.js?v=mobileApi2';
+import {renderInsights,resetInsights} from './insights.js?v=chartFooter1';
 import {cachedModelFiles} from './model-cache.js';
 import {coursePage} from './course-ui.js?v=metrics5';
 import {showIdentity} from './identity.js';
@@ -309,7 +309,7 @@ $('auth').onclick=async()=>{if(!user)return;await saving;const {error}=await db.
 let learningVersion=0,memberProfile={},assignedPrefs={},adminMode=false,currentView='',studioReady=false;
 function closeLearning(){learningVersion++;resetInsights();$('dashboard').hidden=true;document.body.classList.remove('learning-view');$('dashboard').scrollTop=0}
 const chartModes={
- mobileApiOnly,getMode:()=>$('mode').value,api:()=>apiSettings(),
+ mobileApiOnly,getMode:()=>$('mode').value,api:()=>apiSettings(),syncApi:()=>syncApiSettings(),
  setMode:mode=>{if($('mode').value!==mode){$('mode').value=mode;changeMode()}}
 };
 async function showLearning(){
@@ -338,10 +338,10 @@ async function showLearning(){
  const mean=values=>values.length?Math.round(values.reduce((sum,v)=>sum+v,0)/values.length):null;
  const measured=ids=>ids.filter(id=>latest.has(id)).map(id=>Number(find('score',id)??latest.get(id)));
  if(currentView==='dashboard'){
-  const result=await db.rpc('course_workspace',{c:memberProfile.course});
+  const result=memberProfile.course ? await db.rpc('course_workspace',{c:memberProfile.course}) : {data:{exams:[]}};
   if(version!==learningVersion)return;
-  if(result.error)throw result.error;
-  const exams=result.data.exams.filter(e=>e.attempt?.submitted && e.attempt.score!=null);
+  if(result.error)add('p','시험 성적을 불러오지 못했습니다.');
+  const exams=(result.data?.exams||[]).filter(e=>e.attempt?.submitted && e.attempt.score!=null);
   const comparison=[mean(measured([...new Set(chapters.flatMap(exampleIds))])),mean(exams.map(e=>Number(e.attempt.score)))];
   renderInsights(db,lessons,attempts,state.data,undefined,{...chartModes,comparison});
  }
@@ -372,7 +372,7 @@ async function showLearning(){
  if(!reviews.length)add('p','아직 복습 기록이 없습니다.');for(const r of reviews)add('p',name(r.item)+' · '+r.value);
  const details=add('details','');add('summary','제출 이력 ('+attempts.length+'회)',details);
  for(const r of attempts)add('p',new Date(r.created_at).toLocaleString('ko-KR')+' · '+name(r.lesson)+' · '+r.score+'점'+(r.assisted?' · 도움 사용':''),details);
- }catch(err){if(version===learningVersion)add('p','학습 기록 조회 실패 · '+err.message)}
+ }catch(err){if(version===learningVersion){loading.remove();$('explainStatus').textContent='학습 기록 조회 실패 · '+err.message;add('p',$('explainStatus').textContent)}}
 }
 function go(to){if(location.hash==='#/'+to)applyRoute();else location.hash='/'+to}
 function node(tag,text){
